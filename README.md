@@ -81,7 +81,9 @@ All data from [DataSF](https://data.sfgov.org) (Socrata API):
   countermeasure reference table, and the LLM-provider glue (`llm_gemini.py`
   for now — see below)
 - `cli.py` — the terminal loop (step 4 of the build plan)
-- `evals/` — ground-truth eval cases and grading scripts
+- `evals/` — the eval set (`cases.py`), ground truth computed independently
+  of the tools (`ground_truth.py`), the runner (`run_evals.py`), and dated
+  result snapshots (`results/`) — run with `uv run python -m evals.run_evals`
 - `docs/` — the running build log (published to the site below)
 - `site/` — Next.js site documenting the project, deployed on Vercel
 
