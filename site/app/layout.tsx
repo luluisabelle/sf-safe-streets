@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { GoldenGateMark } from "@/components/GoldenGateMark";
+import { Wordmark } from "@/components/Wordmark";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SF Safe Streets",
+  title: "SaFer Streets",
   description:
     "A Claude-powered tool for pedestrian-safety advocates in San Francisco, built and documented in the open.",
 };
@@ -27,8 +29,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <header className="border-b border-black/10 dark:border-white/10">
           <nav className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-5 gap-y-2 px-6 py-4 text-sm">
-            <a href="/" className="font-semibold">
-              SF Safe Streets
+            <a href="/" className="flex items-center gap-2 font-semibold">
+              <GoldenGateMark className="h-5 w-auto text-accent" />
+              <Wordmark />
             </a>
             <a href="/chat" className="opacity-70 hover:opacity-100">
               Chat

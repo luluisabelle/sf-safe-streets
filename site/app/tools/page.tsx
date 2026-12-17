@@ -1,7 +1,7 @@
 import { TOOL_DECLARATIONS } from "@/lib/geminiChat";
 
 export const metadata = {
-  title: "Tools · SF Safe Streets",
+  title: "Tools · SaFer Streets",
 };
 
 export default function ToolsPage() {

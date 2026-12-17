@@ -1,4 +1,4 @@
-# SF Safe Streets
+# SaFer Streets
 
 A tool for pedestrian-safety advocacy volunteers in San Francisco: find the most
 dangerous streets and intersections in any SF neighborhood, check them against

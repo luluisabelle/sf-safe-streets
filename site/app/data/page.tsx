@@ -1,5 +1,5 @@
 export const metadata = {
-  title: "Data sources · SF Safe Streets",
+  title: "Data sources · SaFer Streets",
 };
 
 const DATASETS = [

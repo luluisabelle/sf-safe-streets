@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getAllEntries } from "@/lib/journal";
 
 export const metadata = {
-  title: "Build journal · SF Safe Streets",
+  title: "Build journal · SaFer Streets",
 };
 
 export default function JournalIndexPage() {

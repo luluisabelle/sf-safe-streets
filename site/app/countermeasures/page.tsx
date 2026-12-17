@@ -1,5 +1,5 @@
 export const metadata = {
-  title: "What could actually help · SF Safe Streets",
+  title: "What could actually help · SaFer Streets",
 };
 
 const ENTRIES = [
