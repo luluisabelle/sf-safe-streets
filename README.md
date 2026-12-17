@@ -1,4 +1,4 @@
-# SF Safe Streets Assistant
+# SF Safe Streets
 
 A tool for pedestrian-safety advocacy volunteers in San Francisco: find the most
 dangerous streets and intersections in a neighborhood, check them against the

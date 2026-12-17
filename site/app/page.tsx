@@ -4,7 +4,7 @@ export default function Home() {
   return (
     <div className="mx-auto max-w-3xl px-6 py-16">
       <h1 className="text-3xl font-semibold tracking-tight">
-        SF Safe Streets Assistant
+        SF Safe Streets
       </h1>
       <p className="mt-4 text-lg opacity-80">
         A tool for pedestrian-safety advocacy volunteers in San Francisco:

@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SF Safe Streets Assistant",
+  title: "SF Safe Streets",
   description:
     "A Claude-powered tool for pedestrian-safety advocates in San Francisco, built and documented in the open.",
 };
@@ -28,7 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <header className="border-b border-black/10 dark:border-white/10">
           <nav className="mx-auto flex max-w-3xl items-center gap-6 px-6 py-4 text-sm">
             <a href="/" className="font-semibold">
-              SF Safe Streets Assistant
+              SF Safe Streets
             </a>
             <a href="/journal" className="opacity-70 hover:opacity-100">
               Build journal
