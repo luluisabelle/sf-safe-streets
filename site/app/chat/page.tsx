@@ -43,17 +43,21 @@ function coordsFromToolLog(toolLog: ToolLogEntry[] | undefined): Record<string, 
   return map;
 }
 
-// Rewrites known location-name substrings into markdown links with a fake
-// `location:` scheme, so ReactMarkdown parses them as links we can then
-// intercept and render as a hoverable satellite preview instead of an
-// actual <a>. Longest names first so one location name that's a substring
-// of another doesn't steal a partial match.
+// Rewrites known location-name substrings into markdown links with a
+// `#location:` fragment href, so ReactMarkdown parses them as links we can
+// then intercept and render as a hoverable satellite preview instead of an
+// actual <a>. Deliberately NOT a custom `location:` protocol -- react-markdown
+// sanitizes link URLs by default (defaultUrlTransform) and silently strips
+// any protocol outside http(s)/irc(s)/mailto/xmpp, which quietly broke this
+// the first time. A `#`-prefixed fragment has no protocol at all, so it
+// always passes through unmodified. Longest names first so one location
+// name that's a substring of another doesn't steal a partial match.
 function linkifyLocations(text: string, coords: Record<string, LocationCoords>): string {
   const names = Object.keys(coords).sort((a, b) => b.length - a.length);
   if (names.length === 0) return text;
 
   const pattern = new RegExp(names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
-  return text.replace(pattern, (match) => `[${match}](location:${encodeURIComponent(match)})`);
+  return text.replace(pattern, (match) => `[${match}](#location:${encodeURIComponent(match)})`);
 }
 
 function AssistantMessage({ text, toolLog }: { text: string; toolLog: ToolLogEntry[] | undefined }) {
@@ -64,8 +68,8 @@ function AssistantMessage({ text, toolLog }: { text: string; toolLog: ToolLogEnt
         remarkPlugins={[remarkGfm]}
         components={{
           a: ({ href, children }) => {
-            if (href?.startsWith("location:")) {
-              const name = decodeURIComponent(href.slice("location:".length));
+            if (href?.startsWith("#location:")) {
+              const name = decodeURIComponent(href.slice("#location:".length));
               const c = coords[name];
               return c ? (
                 <LocationHover name={name} lat={c.lat} lon={c.lon}>
