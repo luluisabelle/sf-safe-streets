@@ -75,13 +75,22 @@ All data from [DataSF](https://data.sfgov.org) (Socrata API):
 ## Repo layout
 
 - `notebooks/` — exploratory pandas analysis of the raw data
-- `tools/` — the Claude tool-use functions (`get_crashes`, `top_intersections`,
+- `tools/` — the tool-use functions (`get_crashes`, `top_intersections`,
   `is_on_high_injury_network`, `crash_factors`, `prior_safety_projects`,
-  `suggest_countermeasures`, …) and the curated contributing-factor →
-  countermeasure reference table
+  `suggest_countermeasures`, …), the curated contributing-factor →
+  countermeasure reference table, and the LLM-provider glue (`llm_gemini.py`
+  for now — see below)
+- `cli.py` — the terminal loop (step 4 of the build plan)
 - `evals/` — ground-truth eval cases and grading scripts
 - `docs/` — the running build log (published to the site below)
 - `site/` — Next.js site documenting the project, deployed on Vercel
+
+**Note on the model:** the tool-use loop currently calls Google's Gemini API
+(free tier) rather than Claude. The design principles above — code does the
+math, caveats stay visible, nothing auto-sends — are provider-agnostic by
+construction: `tools/crash_tools.py` has no model-specific code at all, and
+the one file that would need to change to swap to the Claude API is
+`tools/llm_gemini.py`.
 
 ## Status
 

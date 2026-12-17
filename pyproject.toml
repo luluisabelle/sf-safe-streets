@@ -4,8 +4,11 @@ version = "0.1.0"
 description = "A tool for pedestrian-safety advocacy volunteers in San Francisco"
 requires-python = ">=3.12"
 dependencies = [
+    "anthropic>=2.22.0",
+    "google-genai>=3.11.1",
     "ipykernel>=7.4.0",
     "jupyter>=1.1.1",
     "pandas>=3.1.2",
+    "python-dotenv>=1.2.4",
     "requests>=2.34.2",
 ]
