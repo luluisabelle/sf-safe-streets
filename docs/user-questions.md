@@ -31,24 +31,28 @@ answer one of these, the tool isn't done.
    (equity angle — Vision Zero orgs use this; most sensitive field in
    scope, handle carefully)
 
+## What's already been done
+
+10. Has the city already made a safety change at this location — a capital
+    project or a Quick-Build — and is it completed or still in planning?
+    Answerable via the SFMTA Projects - Polygons dataset (see caveats
+    below). This was flagged as an unanswerable known gap when the
+    question list was first written; closing it matters because
+    recommending a fix that's already built would undercut the whole
+    tool's credibility.
+
 ## What's plausible to do about it
 
-10. Given the dominant contributing factor here, what are standard
-    countermeasures that address it?
+11. Given the dominant contributing factor here — and given what's already
+    been done (previous question) — what are standard countermeasures
+    that address it?
 
 ## Data trust (surfacing caveats, not hiding them)
 
-11. How many crashes near this location lack valid coordinates — i.e.,
+12. How many crashes near this location lack valid coordinates — i.e.,
     might be undercounted or misplaced?
-12. How many crashes here involved only minor injuries, meaning they
+13. How many crashes here involved only minor injuries, meaning they
     wouldn't show up on the HIN at all?
-
-## Known gap — not answerable in v1
-
-13. Has the city already made safety changes at this location (e.g. a past
-    quick-build project)? Not answerable from the 5 DataSF datasets
-    scoped so far — would need a new data source (likely SFMTA capital
-    project records). Tracked as a future expansion, not built now.
 
 ## Turning it into outreach
 

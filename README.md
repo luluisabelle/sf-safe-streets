@@ -54,6 +54,9 @@ All data from [DataSF](https://data.sfgov.org) (Socrata API):
 - [Victims Involved](https://data.sfgov.org/d/nwes-mmgh)
 - [Traffic Crashes Resulting in Fatality](https://data.sfgov.org/d/dau3-4s8f)
 - [High Injury Network (2024)](https://data.sfgov.org) / [2022 version](https://data.sfgov.org/d/8vtn-qytr)
+- [SFMTA Projects - Polygons](https://data.sf.gov/Transportation/SFMTA-Projects-Polygons/6ibt-jpn7) —
+  capital and Quick-Build project boundaries, used to check whether a
+  safety fix has already been built or planned at a location
 
 **Known caveats this tool must always surface:**
 - The High Injury Network reflects only severe/fatal injuries (2020–2024) —
@@ -61,17 +64,25 @@ All data from [DataSF](https://data.sfgov.org) (Socrata API):
   prediction of future risk.
 - Near misses aren't in any official dataset.
 - Some crash records lack valid coordinates.
+- SFMTA Projects - Polygons only includes projects with a page on
+  SFMTA.com or a Capital Improvement Plan entry — minor fixes without a
+  dedicated project page won't show up. Project boundaries also carry a
+  250ft buffer (to capture affected supervisor districts/neighborhoods),
+  so a project "near" a location isn't necessarily *at* it. The data is
+  updated manually by project managers on an as-needed basis, not on a
+  fixed schedule.
 
 ## Repo layout
 
 - `notebooks/` — exploratory pandas analysis of the raw data
 - `tools/` — the Claude tool-use functions (`get_crashes`, `top_intersections`,
-  `is_on_high_injury_network`, `crash_factors`, `suggest_countermeasures`, …)
-  and the curated contributing-factor → countermeasure reference table
+  `is_on_high_injury_network`, `crash_factors`, `prior_safety_projects`,
+  `suggest_countermeasures`, …) and the curated contributing-factor →
+  countermeasure reference table
 - `evals/` — ground-truth eval cases and grading scripts
 - `docs/` — the running build log (published to the site below)
 - `site/` — Next.js site documenting the project, deployed on Vercel
 
 ## Status
 
-Early scaffolding. See `docs/BUILD_LOG.md` for the dated build log.
+Early scaffolding. See [`docs/entries/`](docs/entries) for the dated build log.

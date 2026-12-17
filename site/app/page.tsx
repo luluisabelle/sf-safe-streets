@@ -91,7 +91,9 @@ export default function Home() {
             DataSF
           </a>{" "}
           via the Socrata API — traffic crashes, parties and victims
-          involved, fatality records, and the High Injury Network.
+          involved, fatality records, the High Injury Network, and SFMTA
+          Projects (to check whether a safety fix has already been built or
+          planned at a location).
         </p>
       </section>
     </div>
