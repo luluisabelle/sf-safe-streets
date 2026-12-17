@@ -67,6 +67,16 @@ export default function Home() {
             <strong>Start narrow.</strong> One neighborhood, pedestrian
             crashes only, before expanding.
           </li>
+          <li>
+            <strong>Every flagged location answers two questions, not one.</strong>{" "}
+            Not just &ldquo;this has a lot of crashes,&rdquo; but why (computed
+            from contributing-factor fields in the data — collision type,
+            lighting, movement preceding collision) and what&apos;s plausible
+            to do about it (selected from a curated table of standard Vision
+            Zero / NACTO countermeasures matched to those factors — never
+            invented, always framed as a suggestion for an engineer to
+            evaluate).
+          </li>
         </ul>
       </section>
 

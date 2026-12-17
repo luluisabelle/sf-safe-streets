@@ -8,7 +8,8 @@ message to a district supervisor or SFMTA — in minutes instead of hours.
 Built as a hands-on exercise in Claude API tool use, evals, and prompt
 iteration — and as a case study in how to adopt this kind of tool with a real
 nonprofit partner. The full build log, including what didn't work, is in
-[`docs/BUILD_LOG.md`](docs/BUILD_LOG.md) and published at the project site.
+[`docs/entries/`](docs/entries) and published at the project site's
+[`/journal`](https://sf-safe-streets.vercel.app/journal).
 
 ## Why
 
@@ -27,6 +28,22 @@ source data.
   auto-sends.
 - Data caveats are surfaced, not hidden (see below).
 - Start narrow: one neighborhood, pedestrian crashes only. Expand later.
+- **Every flagged location answers two questions, not one.** "This
+  intersection has a lot of crashes" isn't actionable on its own. Each one
+  also gets:
+  - **Why it's dangerous** — computed from the data's own contributing-factor
+    fields (collision type, primary collision factor, lighting/road
+    conditions, movement preceding collision), e.g. "68% of crashes here
+    involved a left-turning vehicle not yielding to a pedestrian." Code
+    tabulates it; Claude narrates it.
+  - **What's plausible to do about it** — drawn from a small curated table
+    mapping those same contributing-factor categories to standard Vision
+    Zero / NACTO countermeasures (e.g. left-turn conflicts → leading
+    pedestrian interval; speeding → speed humps or a road diet; poor
+    visibility → daylighting or curb bulb-outs). Claude selects from the
+    table and cites the match — it does not invent engineering treatments.
+    Always framed as a suggestion for an engineer to evaluate, not a
+    conclusion.
 
 ## Data sources
 
@@ -49,7 +66,8 @@ All data from [DataSF](https://data.sfgov.org) (Socrata API):
 
 - `notebooks/` — exploratory pandas analysis of the raw data
 - `tools/` — the Claude tool-use functions (`get_crashes`, `top_intersections`,
-  `is_on_high_injury_network`, …)
+  `is_on_high_injury_network`, `crash_factors`, `suggest_countermeasures`, …)
+  and the curated contributing-factor → countermeasure reference table
 - `evals/` — ground-truth eval cases and grading scripts
 - `docs/` — the running build log (published to the site below)
 - `site/` — Next.js site documenting the project, deployed on Vercel
