@@ -5,7 +5,8 @@ __pycache__/
 .env
 
 # data pulled from DataSF (regenerable, don't commit raw dumps)
-data/
+# anchored to the repo root -- a bare "data/" also matches site/app/data/
+/data/
 
 # Node / Next.js
 site/node_modules/

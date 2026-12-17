@@ -18,7 +18,40 @@ SEVERITY_WEIGHT = {
     "Injury (Complaint of Pain)": 1,
 }
 
-SUPPORTED_MODES = {"pedestrian": "Vehicle/Pedestrian"}
+# Keyed by mode name, each value is a SoQL predicate fragment.
+#
+# "pedestrian" is NOT just type_of_collision='Vehicle/Pedestrian' -- that field
+# records the collision's primary mechanic (e.g. a vehicle rear-ending another
+# vehicle), which is a DIFFERENT thing from whether a pedestrian was also hit.
+# A real pedestrian injury can sit on a crash classified as "Rear End" or
+# "Broadside". mviw='Pedestrian' (motor vehicle involved with) is the field
+# that actually flags pedestrian involvement, and is a bigger, more complete
+# set than type_of_collision alone. Confirmed against the Mission since 2021:
+# type_of_collision caught 287 crashes, mviw caught 394 -- 122 real
+# pedestrian-involved crashes were silently missing under the old filter.
+# "bicycle" has no type_of_collision analog at all -- mviw='Bicycle' is the
+# only signal (verified: no 'Vehicle/Bicycle' value exists in the data citywide).
+MODE_PREDICATES = {
+    "pedestrian": "(type_of_collision='Vehicle/Pedestrian' OR mviw='Pedestrian')",
+    "bicycle": "mviw='Bicycle'",
+    "vehicle": "mviw NOT IN ('Pedestrian', 'Bicycle')",
+}
+
+# analysis_neighborhood is a controlled vocabulary in the source data (41
+# values, confirmed against the live dataset) -- validating against it here
+# means a misspelled or invented neighborhood name fails loudly as a tool
+# error the model can correct, instead of silently returning zero rows.
+SF_NEIGHBORHOODS = {
+    "Bayview Hunters Point", "Bernal Heights", "Castro/Upper Market", "Chinatown",
+    "Excelsior", "Financial District/South Beach", "Glen Park", "Golden Gate Park",
+    "Haight Ashbury", "Hayes Valley", "Inner Richmond", "Inner Sunset", "Japantown",
+    "Lakeshore", "Lincoln Park", "Lone Mountain/USF", "Marina", "McLaren Park",
+    "Mission", "Mission Bay", "Nob Hill", "Noe Valley", "North Beach",
+    "Oceanview/Merced/Ingleside", "Outer Mission", "Outer Richmond", "Pacific Heights",
+    "Portola", "Potrero Hill", "Presidio", "Presidio Heights", "Russian Hill",
+    "Seacliff", "South of Market", "Sunset/Parkside", "Tenderloin", "Treasure Island",
+    "Twin Peaks", "Visitacion Valley", "West of Twin Peaks", "Western Addition",
+}
 
 
 def _normalize_intersection(row: pd.Series) -> str:
@@ -29,13 +62,15 @@ def _normalize_intersection(row: pd.Series) -> str:
 
 
 def _where_clause(neighborhood: str, mode: str, start_date: str, end_date: str) -> str:
-    if mode not in SUPPORTED_MODES:
+    if mode not in MODE_PREDICATES:
+        raise ValueError(f"mode must be one of {list(MODE_PREDICATES)}")
+    if neighborhood not in SF_NEIGHBORHOODS:
         raise ValueError(
-            f"mode must be one of {list(SUPPORTED_MODES)} (narrow scope for now)"
+            f"{neighborhood!r} is not a recognized San Francisco neighborhood name. "
+            f"Valid names: {sorted(SF_NEIGHBORHOODS)}"
         )
-    collision_type = SUPPORTED_MODES[mode]
     return (
-        f"analysis_neighborhood='{neighborhood}' AND type_of_collision='{collision_type}' "
+        f"analysis_neighborhood='{neighborhood}' AND {MODE_PREDICATES[mode]} "
         f"AND collision_date >= '{start_date}' AND collision_date <= '{end_date}'"
     )
 
@@ -87,9 +122,16 @@ def top_intersections(
     one with 10 complaints-of-pain.
     """
     df = _scoped_crashes(neighborhood, mode, start_date, end_date)
+    df["lat"] = pd.to_numeric(df["tb_latitude"], errors="coerce")
+    df["lon"] = pd.to_numeric(df["tb_longitude"], errors="coerce")
     by_loc = (
         df.groupby("loc")
-        .agg(crash_count=("unique_id", "count"), severity_score=("sev_weight", "sum"))
+        .agg(
+            crash_count=("unique_id", "count"),
+            severity_score=("sev_weight", "sum"),
+            lat=("lat", "mean"),
+            lon=("lon", "mean"),
+        )
         .sort_values("severity_score", ascending=False)
         .head(n)
     )
@@ -100,7 +142,16 @@ def top_intersections(
         "end_date": end_date,
         "scoring_note": "severity-weighted: fatal=5, severe=3, other_visible=2, complaint_of_pain=1",
         "locations": [
-            {"location": loc, "crash_count": int(row.crash_count), "severity_score": int(row.severity_score)}
+            {
+                "location": loc,
+                "crash_count": int(row.crash_count),
+                "severity_score": int(row.severity_score),
+                # centroid of crash coordinates at this location -- a rough
+                # stand-in for the intersection's position, used only for
+                # map display, not analysis.
+                "lat": None if pd.isna(row.lat) else round(float(row.lat), 6),
+                "lon": None if pd.isna(row.lon) else round(float(row.lon), 6),
+            }
             for loc, row in by_loc.iterrows()
         ],
     }

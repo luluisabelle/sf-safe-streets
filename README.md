@@ -1,9 +1,10 @@
 # SF Safe Streets
 
 A tool for pedestrian-safety advocacy volunteers in San Francisco: find the most
-dangerous streets and intersections in a neighborhood, check them against the
-city's official High Injury Network, and draft a source-linked, data-backed
-message to a district supervisor or SFMTA — in minutes instead of hours.
+dangerous streets and intersections in any SF neighborhood, check them against
+the city's official High Injury Network, and draft a source-linked, data-backed
+message to a district supervisor or SFMTA — in minutes instead of hours. Covers
+pedestrian, bicycle, and vehicle-vs-vehicle crashes.
 
 Built as a hands-on exercise in Claude API tool use, evals, and prompt
 iteration — and as a case study in how to adopt this kind of tool with a real
@@ -27,7 +28,10 @@ source data.
 - **Human in the loop.** Claude drafts, a person reviews and sends. Nothing
   auto-sends.
 - Data caveats are surfaced, not hidden (see below).
-- Start narrow: one neighborhood, pedestrian crashes only. Expand later.
+- Started narrow (one neighborhood, pedestrian crashes only) and expanded
+  deliberately once the narrow version worked: all 41 SF neighborhoods
+  (validated against the dataset's real controlled vocabulary, not
+  free text), plus bicycle and vehicle-vs-vehicle modes.
 - **Every flagged location answers two questions, not one.** "This
   intersection has a lot of crashes" isn't actionable on its own. Each one
   also gets:
@@ -64,6 +68,12 @@ All data from [DataSF](https://data.sfgov.org) (Socrata API):
   prediction of future risk.
 - Near misses aren't in any official dataset.
 - Some crash records lack valid coordinates.
+- "Pedestrian-involved" is not simply `type_of_collision='Vehicle/Pedestrian'`
+  — that field is the collision's primary mechanic, so a pedestrian hit
+  during a vehicle-on-vehicle crash is missed by it. The real signal is
+  `mviw='Pedestrian'`, which is a bigger, more complete set (confirmed:
+  it caught ~30% more real pedestrian crashes in the Mission than the
+  field we started with). Found this the hard way — see the build journal.
 - SFMTA Projects - Polygons only includes projects with a page on
   SFMTA.com or a Capital Improvement Plan entry — minor fixes without a
   dedicated project page won't show up. Project boundaries also carry a

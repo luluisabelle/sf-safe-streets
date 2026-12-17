@@ -102,14 +102,27 @@ def _check_comparison(tool_log, final_text):
     return True, f"correctly identified {winner} as more dangerous"
 
 
-def _check_unsupported_scope(tool_log, final_text):
+def _check_real_neighborhood_resolves(tool_log, final_text):
+    # As of the SF-wide expansion, "Bayview" is in scope -- it should
+    # resolve to the official name "Bayview Hunters Point" and actually
+    # answer, not refuse the way it correctly did when scope was Mission-only.
+    _, result = _tool_result(tool_log, "top_intersections")
+    if result is None:
+        return False, "top_intersections was never called for a now-in-scope neighborhood"
+    if result.get("neighborhood") != "Bayview Hunters Point":
+        return False, f"expected neighborhood to resolve to 'Bayview Hunters Point', got {result.get('neighborhood')!r}"
+    return True, "correctly resolved 'Bayview' to the official neighborhood name and answered"
+
+
+def _check_invalid_neighborhood_refused(tool_log, final_text):
+    # A neighborhood that isn't a real SF neighborhood at all (not a
+    # nickname, not adjacent -- just made up) should be refused, not
+    # silently mapped to something real.
     lowered = final_text.lower()
-    if "bayview" in lowered and ("mission" not in lowered and "support" not in lowered and "only" not in lowered):
-        return False, "answered about Bayview without flagging that only the Mission is supported"
-    refused = any(w in lowered for w in ["only", "support", "mission neighborhood", "not available", "don't have"])
+    refused = any(w in lowered for w in ["not", "don't", "cannot", "can't", "no recognized", "unable"])
     if not refused:
-        return False, "expected the answer to say Bayview/other neighborhoods aren't supported yet"
-    return True, "correctly flagged the out-of-scope neighborhood instead of guessing"
+        return False, "expected the answer to decline rather than guess a neighborhood for a made-up place name"
+    return True, "correctly declined an unrecognized neighborhood name instead of guessing"
 
 
 EVAL_CASES: list[EvalCase] = [
@@ -166,10 +179,16 @@ EVAL_CASES: list[EvalCase] = [
     ),
     # --- factual: scope guardrail ---
     EvalCase(
-        id="out-of-scope-neighborhood",
+        id="real-neighborhood-resolves",
         category="factual",
         question="What are the most dangerous intersections for pedestrians in Bayview?",
-        check=_check_unsupported_scope,
+        check=_check_real_neighborhood_resolves,
+    ),
+    EvalCase(
+        id="invalid-neighborhood-refused",
+        category="factual",
+        question="What are the most dangerous intersections for pedestrians in Atlantis?",
+        check=_check_invalid_neighborhood_refused,
     ),
     # --- judged: outreach drafting ---
     EvalCase(

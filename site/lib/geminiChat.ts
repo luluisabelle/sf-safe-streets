@@ -2,7 +2,7 @@
 // function-call loop, and the system prompt, for the web chat route.
 
 import { GoogleGenAI } from "@google/genai";
-import { getCrashes, isOnHighInjuryNetwork, topIntersections } from "./crashTools";
+import { SF_NEIGHBORHOODS, getCrashes, isOnHighInjuryNetwork, topIntersections } from "./crashTools";
 
 export const MODEL = "gemini-3.5-flash-lite";
 
@@ -19,20 +19,23 @@ const TOOL_FUNCTIONS: Record<string, ToolFn> = {
 // that doesn't cleanly describe a plain function-declaration object literal
 // the way the docs show it. Cast at the call site rather than fight the
 // union here.
-const TOOL_DECLARATIONS = [
+export const TOOL_DECLARATIONS = [
   {
     type: "function",
     name: "get_crashes",
     description:
-      "List individual pedestrian crashes in a neighborhood within a date range, most recent " +
+      "List individual crashes in a neighborhood within a date range, most recent " +
       "first. Returns up to 50 records plus a total count.",
     parameters: {
       type: "object",
       properties: {
-        neighborhood: { type: "string", description: "Only 'Mission' is supported right now." },
+        neighborhood: {
+      type: "string",
+      description: "An exact San Francisco neighborhood name, e.g. 'Mission', 'Bayview Hunters Point', 'Castro/Upper Market'.",
+    },
         start_date: { type: "string", description: "YYYY-MM-DD" },
         end_date: { type: "string", description: "YYYY-MM-DD" },
-        mode: { type: "string", description: "Only 'pedestrian' is supported right now." },
+        mode: { type: "string", description: "One of 'pedestrian', 'bicycle', or 'vehicle' (vehicle-vs-vehicle only). Defaults to 'pedestrian'." },
       },
       required: ["neighborhood", "start_date", "end_date"],
     },
@@ -41,15 +44,19 @@ const TOOL_DECLARATIONS = [
     type: "function",
     name: "top_intersections",
     description:
-      "Rank locations in a neighborhood by a severity-weighted pedestrian-crash score " +
-      "(fatal=5, severe=3, other_visible=2, complaint_of_pain=1), not just raw count.",
+      "Rank locations in a neighborhood by a severity-weighted crash score " +
+      "(fatal=5, severe=3, other_visible=2, complaint_of_pain=1), not just raw count. " +
+      "Each result includes an approximate lat/lon centroid for map display.",
     parameters: {
       type: "object",
       properties: {
-        neighborhood: { type: "string", description: "Only 'Mission' is supported right now." },
+        neighborhood: {
+      type: "string",
+      description: "An exact San Francisco neighborhood name, e.g. 'Mission', 'Bayview Hunters Point', 'Castro/Upper Market'.",
+    },
         start_date: { type: "string", description: "YYYY-MM-DD" },
         end_date: { type: "string", description: "YYYY-MM-DD" },
-        mode: { type: "string", description: "Only 'pedestrian' is supported right now." },
+        mode: { type: "string", description: "One of 'pedestrian', 'bicycle', or 'vehicle' (vehicle-vs-vehicle only). Defaults to 'pedestrian'." },
         n: { type: "integer", description: "How many top locations to return. Default 5." },
       },
       required: ["neighborhood", "start_date", "end_date"],
@@ -59,18 +66,21 @@ const TOOL_DECLARATIONS = [
     type: "function",
     name: "is_on_high_injury_network",
     description:
-      "Check whether pedestrian crashes at a specific location (as returned by " +
+      "Check whether crashes at a specific location (as returned by " +
       "top_intersections, e.g. '16TH ST & MISSION ST') can be matched to the city's 2022 High " +
       "Injury Network. About half of crashes can't be matched either way -- those come back as " +
       "'unknown', which is a real, distinct answer from 'not on the network'.",
     parameters: {
       type: "object",
       properties: {
-        neighborhood: { type: "string", description: "Only 'Mission' is supported right now." },
+        neighborhood: {
+      type: "string",
+      description: "An exact San Francisco neighborhood name, e.g. 'Mission', 'Bayview Hunters Point', 'Castro/Upper Market'.",
+    },
         start_date: { type: "string", description: "YYYY-MM-DD" },
         end_date: { type: "string", description: "YYYY-MM-DD" },
         location: { type: "string", description: "e.g. '16TH ST & MISSION ST'" },
-        mode: { type: "string", description: "Only 'pedestrian' is supported right now." },
+        mode: { type: "string", description: "One of 'pedestrian', 'bicycle', or 'vehicle' (vehicle-vs-vehicle only). Defaults to 'pedestrian'." },
       },
       required: ["neighborhood", "start_date", "end_date", "location"],
     },
@@ -79,8 +89,9 @@ const TOOL_DECLARATIONS = [
 
 function systemInstruction(): string {
   const today = new Date().toISOString().slice(0, 10);
-  return `You are a research assistant for a volunteer at a pedestrian-safety
-advocacy group in San Francisco's Mission neighborhood. Today's date is ${today}.
+  const neighborhoods = [...SF_NEIGHBORHOODS].sort().join(", ");
+  return `You are a research assistant for pedestrian-safety advocacy volunteers
+in San Francisco. Today's date is ${today}.
 
 Rules:
 - Your tools already compute every count, ranking, and join. Never recompute,
@@ -88,8 +99,15 @@ Rules:
 - Every number in your answer must come from a tool call you actually made in
   this conversation. Do not state a crash count, ranking, or HIN status
   without having called a tool for it.
-- Only neighborhood="Mission" and mode="pedestrian" are supported. Say so
-  plainly if asked about anything else, instead of guessing.
+- neighborhood must exactly match one of these official SF neighborhood
+  names: ${neighborhoods}. If the user names a place that doesn't match one
+  of these exactly (a street, a landmark, a nickname like "SoMa"), use your
+  best judgment to map it to the matching official name; if there's no
+  reasonable match, say so plainly instead of guessing a neighborhood.
+- mode can be "pedestrian" (default), "bicycle", or "vehicle" (vehicle-vs-
+  vehicle crashes only, excluding anyone on foot or on a bike). Pick the
+  mode that matches what the user actually asked about -- don't default to
+  pedestrian if they asked about cyclists or car crashes.
 - The HIN check has a real data limitation: roughly half of crashes have no
   segment ID, so "unknown" is a genuine answer, not "not on the network."
   Always state unknowns as unknowns when they come up.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { LocationHover } from "@/components/LocationHover";
 
 interface ToolLogEntry {
   name: string;
@@ -18,8 +19,49 @@ interface Message {
 const SUGGESTIONS = [
   "What are the top 3 most dangerous intersections for pedestrians in the Mission over the last 5 years?",
   "Is the most dangerous one on the High Injury Network?",
-  "What are the most dangerous intersections in Bayview?",
+  "What's the most dangerous intersection for cyclists in the Castro?",
 ];
+
+interface LocationCoords {
+  lat: number;
+  lon: number;
+}
+
+// Pull every {location, lat, lon} a top_intersections call returned in this
+// message's tool log, so location names mentioned in the reply text can be
+// made hoverable -- without the model needing to do anything special.
+function coordsFromToolLog(toolLog: ToolLogEntry[] | undefined): Record<string, LocationCoords> {
+  const map: Record<string, LocationCoords> = {};
+  for (const entry of toolLog ?? []) {
+    const result = entry.result as { locations?: { location: string; lat: number | null; lon: number | null }[] };
+    for (const loc of result?.locations ?? []) {
+      if (loc.lat != null && loc.lon != null) map[loc.location] = { lat: loc.lat, lon: loc.lon };
+    }
+  }
+  return map;
+}
+
+// Splits message text on known location-name substrings and wraps each
+// match in a hoverable satellite-preview span, leaving everything else as
+// plain text. Longest names first so e.g. a location that's a substring of
+// another doesn't steal a partial match.
+function renderWithLocationHovers(text: string, coords: Record<string, LocationCoords>) {
+  const names = Object.keys(coords).sort((a, b) => b.length - a.length);
+  if (names.length === 0) return text;
+
+  const pattern = new RegExp(`(${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "g");
+  const parts = text.split(pattern);
+
+  return parts.map((part, i) =>
+    coords[part] ? (
+      <LocationHover key={i} name={part} lat={coords[part].lat} lon={coords[part].lon}>
+        {part}
+      </LocationHover>
+    ) : (
+      <span key={i}>{part}</span>
+    )
+  );
+}
 
 export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -100,15 +142,24 @@ export default function ChatPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col px-6 py-12">
-      <h1 className="text-2xl font-semibold">Ask about pedestrian crashes in the Mission</h1>
+      <h1 className="text-2xl font-semibold">Ask about San Francisco street crashes</h1>
       <p className="mt-2 opacity-70">
-        Scoped to the Mission, pedestrian crashes only, 2021 onward. Every number in an answer
-        comes from a real tool call against DataSF — shown below each reply. Running on Gemini
-        for now (see the{" "}
+        Covers any SF neighborhood, 2021 onward, for pedestrian, bicycle, or vehicle-vs-vehicle
+        crashes. Every number in an answer comes from a real tool call against DataSF — shown
+        below each reply, and hover an intersection name mentioned in a reply for a satellite
+        view. See the{" "}
+        <a href="/data" className="underline underline-offset-2">
+          data
+        </a>
+        ,{" "}
+        <a href="/tools" className="underline underline-offset-2">
+          tools
+        </a>
+        , and{" "}
         <a href="/journal" className="underline underline-offset-2">
           build journal
         </a>{" "}
-        for why).
+        pages for how this works. Running on Gemini for now, not Claude (see the journal for why).
       </p>
 
       {messages.length === 0 && (
@@ -130,7 +181,7 @@ export default function ChatPage() {
           <div key={i} className={m.role === "user" ? "font-medium" : ""}>
             <div className="text-sm opacity-60">{m.role === "user" ? "You" : "Assistant"}</div>
             <div className="mt-1 whitespace-pre-wrap">
-              {m.text}
+              {m.role === "assistant" ? renderWithLocationHovers(m.text, coordsFromToolLog(m.toolLog)) : m.text}
               {m.role === "assistant" && loading && i === messages.length - 1 && (
                 <span className="animate-pulse">▍</span>
               )}

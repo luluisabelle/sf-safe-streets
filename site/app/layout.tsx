@@ -26,15 +26,24 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <header className="border-b border-black/10 dark:border-white/10">
-          <nav className="mx-auto flex max-w-3xl items-center gap-6 px-6 py-4 text-sm">
+          <nav className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-5 gap-y-2 px-6 py-4 text-sm">
             <a href="/" className="font-semibold">
               SF Safe Streets
             </a>
-            <a href="/journal" className="opacity-70 hover:opacity-100">
-              Build journal
-            </a>
             <a href="/chat" className="opacity-70 hover:opacity-100">
               Chat
+            </a>
+            <a href="/data" className="opacity-70 hover:opacity-100">
+              Data
+            </a>
+            <a href="/tools" className="opacity-70 hover:opacity-100">
+              Tools
+            </a>
+            <a href="/countermeasures" className="opacity-70 hover:opacity-100">
+              Fixes
+            </a>
+            <a href="/journal" className="opacity-70 hover:opacity-100">
+              Build journal
             </a>
             <a
               href="https://github.com/luluisabelle/sf-safe-streets"

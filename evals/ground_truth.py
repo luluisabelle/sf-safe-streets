@@ -22,8 +22,16 @@ SEVERITY_WEIGHT = {
 
 
 def _where() -> str:
+    # NOT just type_of_collision='Vehicle/Pedestrian' -- that field is the
+    # collision's primary mechanic and misses pedestrians hit in a crash
+    # classified as e.g. "Rear End" or "Broadside". mviw='Pedestrian' is the
+    # field that actually flags pedestrian involvement and catches more real
+    # cases. Same bug, found the same day, in tools/crash_tools.py -- fixed
+    # here too since this ground truth has to independently reflect reality,
+    # not just independently reflect the tool's original mistake.
     return (
-        f"analysis_neighborhood='{NEIGHBORHOOD}' AND type_of_collision='Vehicle/Pedestrian' "
+        f"analysis_neighborhood='{NEIGHBORHOOD}' "
+        f"AND (type_of_collision='Vehicle/Pedestrian' OR mviw='Pedestrian') "
         f"AND collision_date >= '{START}' AND collision_date <= '{END}'"
     )
 
