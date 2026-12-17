@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { LocationHover } from "@/components/LocationHover";
 
 interface ToolLogEntry {
@@ -41,25 +43,49 @@ function coordsFromToolLog(toolLog: ToolLogEntry[] | undefined): Record<string, 
   return map;
 }
 
-// Splits message text on known location-name substrings and wraps each
-// match in a hoverable satellite-preview span, leaving everything else as
-// plain text. Longest names first so e.g. a location that's a substring of
-// another doesn't steal a partial match.
-function renderWithLocationHovers(text: string, coords: Record<string, LocationCoords>) {
+// Rewrites known location-name substrings into markdown links with a fake
+// `location:` scheme, so ReactMarkdown parses them as links we can then
+// intercept and render as a hoverable satellite preview instead of an
+// actual <a>. Longest names first so one location name that's a substring
+// of another doesn't steal a partial match.
+function linkifyLocations(text: string, coords: Record<string, LocationCoords>): string {
   const names = Object.keys(coords).sort((a, b) => b.length - a.length);
   if (names.length === 0) return text;
 
-  const pattern = new RegExp(`(${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "g");
-  const parts = text.split(pattern);
+  const pattern = new RegExp(names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
+  return text.replace(pattern, (match) => `[${match}](location:${encodeURIComponent(match)})`);
+}
 
-  return parts.map((part, i) =>
-    coords[part] ? (
-      <LocationHover key={i} name={part} lat={coords[part].lat} lon={coords[part].lon}>
-        {part}
-      </LocationHover>
-    ) : (
-      <span key={i}>{part}</span>
-    )
+function AssistantMessage({ text, toolLog }: { text: string; toolLog: ToolLogEntry[] | undefined }) {
+  const coords = coordsFromToolLog(toolLog);
+  return (
+    <div className="prose prose-sm prose-neutral dark:prose-invert max-w-none">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          a: ({ href, children }) => {
+            if (href?.startsWith("location:")) {
+              const name = decodeURIComponent(href.slice("location:".length));
+              const c = coords[name];
+              return c ? (
+                <LocationHover name={name} lat={c.lat} lon={c.lon}>
+                  {children}
+                </LocationHover>
+              ) : (
+                <>{children}</>
+              );
+            }
+            return (
+              <a href={href} className="underline underline-offset-2">
+                {children}
+              </a>
+            );
+          },
+        }}
+      >
+        {linkifyLocations(text, coords)}
+      </ReactMarkdown>
+    </div>
   );
 }
 
@@ -180,12 +206,14 @@ export default function ChatPage() {
         {messages.map((m, i) => (
           <div key={i} className={m.role === "user" ? "font-medium" : ""}>
             <div className="text-sm opacity-60">{m.role === "user" ? "You" : "Assistant"}</div>
-            <div className="mt-1 whitespace-pre-wrap">
-              {m.role === "assistant" ? renderWithLocationHovers(m.text, coordsFromToolLog(m.toolLog)) : m.text}
-              {m.role === "assistant" && loading && i === messages.length - 1 && (
-                <span className="animate-pulse">▍</span>
-              )}
-            </div>
+            {m.role === "assistant" ? (
+              <div className="mt-1">
+                <AssistantMessage text={m.text} toolLog={m.toolLog} />
+                {loading && i === messages.length - 1 && <span className="animate-pulse">▍</span>}
+              </div>
+            ) : (
+              <div className="mt-1 whitespace-pre-wrap">{m.text}</div>
+            )}
             {m.toolLog && m.toolLog.length > 0 && (
               <details className="mt-2 text-sm opacity-70" open={loading && i === messages.length - 1}>
                 <summary className="cursor-pointer">
