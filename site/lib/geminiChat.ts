@@ -156,3 +156,103 @@ export async function runTurn(
     });
   }
 }
+
+export type StreamEvent =
+  | { type: "tool_start"; name: string }
+  | { type: "tool_result"; name: string; args: Record<string, unknown>; result: unknown }
+  | { type: "text"; text: string }
+  | { type: "done"; interactionId: string }
+  | { type: "error"; message: string };
+
+/**
+ * Same tool-use loop as runTurn, but streams every hop: text deltas as
+ * they're generated, plus tool_start/tool_result events as each tool call
+ * is resolved -- not just the final text dumped all at once.
+ */
+export async function* streamTurn(
+  ai: GoogleGenAI,
+  userInput: string,
+  previousInteractionId: string | undefined
+): AsyncGenerator<StreamEvent> {
+  let nextInput: unknown = userInput;
+  let prevId = previousInteractionId;
+
+  // eslint-disable-next-line no-constant-condition
+  while (true) {
+    const stream = await ai.interactions.create({
+      model: MODEL,
+      system_instruction: systemInstruction(),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      tools: TOOL_DECLARATIONS as any,
+      stream: true,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      input: nextInput as any,
+      ...(prevId ? { previous_interaction_id: prevId } : {}),
+    });
+
+    // The interaction.completed event carries status/usage but NOT a steps
+    // array -- function-call id/name/arguments only ever arrive via
+    // step.start (id + name, empty arguments) and step.delta
+    // (arguments_delta fragments to concatenate and JSON.parse once the
+    // step stops). Have to accumulate them ourselves.
+    let completed: { id: string; status?: string } | null = null;
+    const pendingByIndex = new Map<number, { id: string; name: string; argsText: string }>();
+    const functionCalls: Array<{ id: string; name: string; arguments: Record<string, unknown> }> = [];
+
+    for await (const event of stream) {
+      if (event.event_type === "step.start" && event.step?.type === "function_call") {
+        yield { type: "tool_start", name: event.step.name };
+        pendingByIndex.set(event.index, { id: event.step.id, name: event.step.name, argsText: "" });
+      } else if (event.event_type === "step.delta" && event.delta?.type === "text") {
+        yield { type: "text", text: event.delta.text };
+      } else if (event.event_type === "step.delta" && event.delta?.type === "arguments_delta") {
+        const pending = pendingByIndex.get(event.index);
+        if (pending) pending.argsText += event.delta.arguments;
+      } else if (event.event_type === "step.stop") {
+        const pending = pendingByIndex.get(event.index);
+        if (pending) {
+          functionCalls.push({
+            id: pending.id,
+            name: pending.name,
+            arguments: pending.argsText ? JSON.parse(pending.argsText) : {},
+          });
+        }
+      } else if (event.event_type === "interaction.completed") {
+        completed = event.interaction as { id: string; status?: string };
+      } else if (event.event_type === "error") {
+        yield { type: "error", message: JSON.stringify(event) };
+      }
+    }
+
+    if (!completed) {
+      yield { type: "error", message: "Stream ended without an interaction.completed event." };
+      return;
+    }
+
+    if (functionCalls.length === 0) {
+      yield { type: "done", interactionId: completed.id };
+      return;
+    }
+
+    const results = [];
+    for (const call of functionCalls) {
+      const fn = TOOL_FUNCTIONS[call.name];
+      let output: unknown;
+      try {
+        output = await fn(call.arguments);
+      } catch (e) {
+        output = { error: e instanceof Error ? e.message : String(e) };
+      }
+      yield { type: "tool_result", name: call.name, args: call.arguments, result: output };
+      results.push({
+        type: "function_result",
+        name: call.name,
+        call_id: call.id,
+        result: [{ type: "text", text: JSON.stringify(output) }],
+      });
+    }
+
+    nextInput = results;
+    prevId = completed.id;
+  }
+}

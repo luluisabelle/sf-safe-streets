@@ -6,6 +6,7 @@ interface ToolLogEntry {
   name: string;
   args: Record<string, unknown>;
   result: unknown;
+  pending?: boolean;
 }
 
 interface Message {
@@ -30,9 +31,18 @@ export default function ChatPage() {
   async function send(text: string) {
     if (!text.trim() || loading) return;
     setError(null);
-    setMessages((m) => [...m, { role: "user", text }]);
+    setMessages((m) => [...m, { role: "user", text }, { role: "assistant", text: "", toolLog: [] }]);
     setInput("");
     setLoading(true);
+
+    // The assistant message we just pushed is always the last one -- update
+    // it in place as SSE events arrive, instead of waiting for the full reply.
+    const updateLast = (fn: (m: Message) => Message) =>
+      setMessages((prev) => {
+        const next = [...prev];
+        next[next.length - 1] = fn(next[next.length - 1]);
+        return next;
+      });
 
     try {
       const resp = await fetch("/api/chat", {
@@ -40,10 +50,47 @@ export default function ChatPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: text, previousInteractionId }),
       });
-      const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error ?? "Something went wrong.");
-      setPreviousInteractionId(data.interactionId);
-      setMessages((m) => [...m, { role: "assistant", text: data.outputText, toolLog: data.toolLog }]);
+      if (!resp.ok || !resp.body) {
+        const data = await resp.json().catch(() => ({}));
+        throw new Error(data.error ?? `Request failed (${resp.status})`);
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      // eslint-disable-next-line no-constant-condition
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        let sep: number;
+        while ((sep = buffer.indexOf("\n\n")) !== -1) {
+          const chunk = buffer.slice(0, sep);
+          buffer = buffer.slice(sep + 2);
+          const line = chunk.split("\n").find((l) => l.startsWith("data: "));
+          if (!line) continue;
+          const event = JSON.parse(line.slice("data: ".length));
+
+          if (event.type === "text") {
+            updateLast((m) => ({ ...m, text: m.text + event.text }));
+          } else if (event.type === "tool_start") {
+            updateLast((m) => ({ ...m, toolLog: [...(m.toolLog ?? []), { name: event.name, args: {}, result: undefined, pending: true }] }));
+          } else if (event.type === "tool_result") {
+            updateLast((m) => ({
+              ...m,
+              toolLog: (m.toolLog ?? []).map((t, i, arr) =>
+                i === arr.length - 1 && t.pending ? { name: event.name, args: event.args, result: event.result } : t
+              ),
+            }));
+          } else if (event.type === "done") {
+            setPreviousInteractionId(event.interactionId);
+          } else if (event.type === "error") {
+            throw new Error(event.message);
+          }
+        }
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -82,9 +129,14 @@ export default function ChatPage() {
         {messages.map((m, i) => (
           <div key={i} className={m.role === "user" ? "font-medium" : ""}>
             <div className="text-sm opacity-60">{m.role === "user" ? "You" : "Assistant"}</div>
-            <div className="mt-1 whitespace-pre-wrap">{m.text}</div>
+            <div className="mt-1 whitespace-pre-wrap">
+              {m.text}
+              {m.role === "assistant" && loading && i === messages.length - 1 && (
+                <span className="animate-pulse">▍</span>
+              )}
+            </div>
             {m.toolLog && m.toolLog.length > 0 && (
-              <details className="mt-2 text-sm opacity-70">
+              <details className="mt-2 text-sm opacity-70" open={loading && i === messages.length - 1}>
                 <summary className="cursor-pointer">
                   {m.toolLog.length} tool call{m.toolLog.length > 1 ? "s" : ""}
                 </summary>
@@ -92,9 +144,10 @@ export default function ChatPage() {
                   {m.toolLog.map((t, j) => (
                     <div key={j}>
                       <div className="opacity-80">
-                        {t.name}({JSON.stringify(t.args)})
+                        {t.name}
+                        {t.pending ? " (running…)" : `(${JSON.stringify(t.args)})`}
                       </div>
-                      <div className="opacity-60">→ {JSON.stringify(t.result)}</div>
+                      {!t.pending && <div className="opacity-60">→ {JSON.stringify(t.result)}</div>}
                     </div>
                   ))}
                 </div>
@@ -102,7 +155,6 @@ export default function ChatPage() {
             )}
           </div>
         ))}
-        {loading && <div className="text-sm opacity-60">Thinking…</div>}
         {error && <div className="text-sm text-red-600 dark:text-red-400">{error}</div>}
       </div>
 

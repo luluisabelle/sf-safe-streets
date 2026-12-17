@@ -1,6 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
-import { runTurn } from "@/lib/geminiChat";
+import { streamTurn } from "@/lib/geminiChat";
 
 export const maxDuration = 60;
 
@@ -19,12 +19,29 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "message is required" }, { status: 400 });
   }
 
-  try {
-    const ai = new GoogleGenAI({ apiKey });
-    const { outputText, interactionId, toolLog } = await runTurn(ai, message, previousInteractionId);
-    return NextResponse.json({ outputText, interactionId, toolLog });
-  } catch (e) {
-    const detail = e instanceof Error ? e.message : String(e);
-    return NextResponse.json({ error: `Chat failed: ${detail}` }, { status: 500 });
-  }
+  const ai = new GoogleGenAI({ apiKey });
+  const encoder = new TextEncoder();
+
+  const stream = new ReadableStream({
+    async start(controller) {
+      const send = (event: object) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+      try {
+        for await (const event of streamTurn(ai, message, previousInteractionId)) {
+          send(event);
+        }
+      } catch (e) {
+        send({ type: "error", message: e instanceof Error ? e.message : String(e) });
+      } finally {
+        controller.close();
+      }
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      Connection: "keep-alive",
+    },
+  });
 }

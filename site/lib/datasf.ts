@@ -19,9 +19,16 @@ export async function fetchDataset(
   url.searchParams.set("$limit", String(params.limit ?? 50000));
   if (params.where) url.searchParams.set("$where", params.where);
 
-  const resp = await fetch(url.toString());
-  if (!resp.ok) {
-    throw new Error(`DataSF fetch failed: ${resp.status} ${resp.statusText}`);
+  // Seen in production (not locally): intermittent 425 "Too Early" from
+  // Socrata's edge, most likely a connection-reuse quirk on Vercel's
+  // serverless fetch. A short retry absorbs it rather than surfacing a
+  // tool error the model then has to notice and retry on its own.
+  let lastError: Error | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt > 0) await new Promise((r) => setTimeout(r, 300 * attempt));
+    const resp = await fetch(url.toString(), { cache: "no-store" });
+    if (resp.ok) return resp.json();
+    lastError = new Error(`DataSF fetch failed: ${resp.status} ${resp.statusText}`);
   }
-  return resp.json();
+  throw lastError;
 }
