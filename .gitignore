@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.env
+
+# data pulled from DataSF (regenerable, don't commit raw dumps)
+data/
+
+# Node / Next.js
+site/node_modules/
+site/.next/
+site/out/
+
+# OS
+.DS_Store
