@@ -33,6 +33,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <a href="/journal" className="opacity-70 hover:opacity-100">
               Build journal
             </a>
+            <a href="/chat" className="opacity-70 hover:opacity-100">
+              Chat
+            </a>
             <a
               href="https://github.com/luluisabelle/sf-safe-streets"
               className="ml-auto opacity-70 hover:opacity-100"
