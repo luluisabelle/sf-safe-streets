@@ -96,10 +96,10 @@ All data from [DataSF](https://data.sfgov.org) (Socrata API):
   report or a quicker "experience" under a specific intersection, either
   can be posted anonymously, and a volunteer can draft a letter that
   reconciles official DataSF stats with everything self-reported at that
-  intersection without ever blending the two kinds of evidence. **Known
-  gap:** the chat assistant itself can't yet query this board data — the
-  reconciliation only happens in that one-off letter drafter, not in
-  conversation.
+  intersection without ever blending the two kinds of evidence. The chat
+  assistant can query this board data too, via a `get_community_reports`
+  tool — TypeScript-only, since it reads the site's own Postgres database
+  directly, which the Python side deliberately never touches.
 
 **Note on the model:** the tool-use loop currently calls Google's Gemini API
 (free tier) rather than Claude. The design principles above — code does the
@@ -110,9 +110,10 @@ the one file that would need to change to swap to the Claude API is
 
 ## Status
 
-Live at [sf-safe-streets.vercel.app](https://sf-safe-streets.vercel.app): the chat tool (3
-tools), the intersection-scoped bulletin board, and a feedback page are all shipped. Still
-open: the chat assistant can't query bulletin board data yet, eval coverage hasn't caught up
-to the bicycle/vehicle-mode expansion, and the "why is this dangerous / what could help at
-this specific spot" layer is reference material, not a computed-per-location answer. See
-[`docs/entries/`](docs/entries) for the dated build log, including what didn't work.
+Live at [sf-safe-streets.vercel.app](https://sf-safe-streets.vercel.app): the chat tool (4
+tools, including one that reads the bulletin board), the intersection-scoped bulletin board,
+and a feedback page are all shipped. Still open: eval coverage hasn't caught up to the
+bicycle/vehicle-mode expansion or the new community-reports tool, and the "why is this
+dangerous / what could help at this specific spot" layer is reference material, not a
+computed-per-location answer. See [`docs/entries/`](docs/entries) for the dated build log,
+including what didn't work.

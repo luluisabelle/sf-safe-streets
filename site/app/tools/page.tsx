@@ -41,13 +41,15 @@ export default function ToolsPage() {
       </div>
 
       <p className="mt-6 text-sm opacity-60">
-        <strong>Known gap:</strong> none of these tools can see the{" "}
+        <code className="rounded bg-black/5 px-1 py-0.5 dark:bg-white/10">get_community_reports</code>{" "}
+        above is the one tool that queries the{" "}
         <a href="/board" className="underline underline-offset-2">
           bulletin board
         </a>{" "}
-        yet -- the chat assistant can tell you what DataSF recorded, but not what neighbors have
-        self-reported. That reconciliation only happens today in the board&apos;s own letter
-        drafter (see below), not in conversation.
+        instead of DataSF -- self-reported neighbor activity, kept strictly separate from
+        official crash counts in every answer. It's also the one tool here with no Python
+        equivalent: it reads straight from the site&apos;s own Postgres database, which the
+        Python research/eval side deliberately never touches (see the build journal).
       </p>
 
       <h2 className="mt-10 text-lg font-semibold">Bulletin board API</h2>

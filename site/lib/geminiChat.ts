@@ -2,6 +2,7 @@
 // function-call loop, and the system prompt, for the web chat route.
 
 import { GoogleGenAI } from "@google/genai";
+import { getCommunityReports } from "./communityReports";
 import { SF_NEIGHBORHOODS, getCrashes, isOnHighInjuryNetwork, topIntersections } from "./crashTools";
 
 export const MODEL = "gemini-3.5-flash-lite";
@@ -13,6 +14,7 @@ const TOOL_FUNCTIONS: Record<string, ToolFn> = {
   top_intersections: (args) => topIntersections(args as Parameters<typeof topIntersections>[0]),
   is_on_high_injury_network: (args) =>
     isOnHighInjuryNetwork(args as Parameters<typeof isOnHighInjuryNetwork>[0]),
+  get_community_reports: (args) => getCommunityReports(args as Parameters<typeof getCommunityReports>[0]),
 };
 
 // The SDK's `tools` param type is a large union (MCP, tool-search, etc.)
@@ -85,6 +87,33 @@ export const TOOL_DECLARATIONS = [
       required: ["neighborhood", "start_date", "end_date", "location"],
     },
   },
+  {
+    type: "function",
+    name: "get_community_reports",
+    description:
+      "Look up self-reported neighbor activity on the bulletin board -- reports and shorter " +
+      "'experiences' posted under specific intersections, including how many are flagged as " +
+      "near-misses. This is community-reported data, NEVER official DataSF crash data -- do not " +
+      "add these counts to a crash count or treat them as equivalent evidence. Provide at least " +
+      "one of neighborhood or intersection.",
+    parameters: {
+      type: "object",
+      properties: {
+        neighborhood: {
+          type: "string",
+          description:
+            "An exact San Francisco neighborhood name, e.g. 'Mission', 'Bayview Hunters Point', " +
+            "'Castro/Upper Market'. Returns every intersection on the board in that neighborhood.",
+        },
+        intersection: {
+          type: "string",
+          description:
+            "A specific intersection, e.g. '16th St & Mission St' (order doesn't matter). " +
+            "Returns just that intersection's board activity, if any exists.",
+        },
+      },
+    },
+  },
 ];
 
 function systemInstruction(): string {
@@ -113,7 +142,16 @@ Rules:
   Always state unknowns as unknowns when they come up.
 - Pick start_date/end_date yourself from the user's question (e.g. "last 5
   years" means 5 complete calendar years ending last year, not including the
-  partial current year, to avoid making the most recent year look falsely low).`;
+  partial current year, to avoid making the most recent year look falsely low).
+- get_community_reports returns self-reported neighbor activity from the
+  bulletin board (reports and experiences, including near-misses), which is
+  NOT official DataSF data. If a user asks something like "have neighbors
+  reported anything here" or "what's the community saying," call it. When you
+  mention both official crash data and community reports in the same answer,
+  always label them separately (e.g. "Officially, DataSF recorded 6 crashes
+  here. Separately, 3 neighbors have posted reports on the bulletin board,
+  including 1 near-miss.") -- never add the two counts together or imply
+  they're the same kind of evidence.`;
 }
 
 export interface ToolLogEntry {
