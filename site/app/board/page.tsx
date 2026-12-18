@@ -6,35 +6,41 @@ export const metadata = { title: "Neighborhood bulletin board · SaFer Streets" 
 // be statically prerendered at build time under cacheComponents.
 export const instant = false;
 
-interface ReportRow {
+interface IntersectionRow {
   id: number;
-  title: string;
   location_text: string;
   neighborhood: string | null;
   created_at: string;
+  report_count: number;
   experience_count: number;
   near_miss_count: number;
   media_count: number;
 }
 
-async function getReports(): Promise<ReportRow[]> {
+async function getIntersections(query: string): Promise<IntersectionRow[]> {
   const db = sql();
+  const pattern = `%${query.trim()}%`;
   return (await db`
     SELECT
-      r.id, r.title, r.location_text, r.neighborhood, r.created_at,
+      i.id, i.location_text, i.neighborhood, i.created_at,
+      COUNT(DISTINCT r.id)::int AS report_count,
       COUNT(DISTINCT e.id)::int AS experience_count,
       COUNT(DISTINCT e.id) FILTER (WHERE e.near_miss)::int AS near_miss_count,
       COUNT(DISTINCT m.id)::int AS media_count
-    FROM reports r
-    LEFT JOIN experiences e ON e.report_id = r.id
+    FROM intersections i
+    LEFT JOIN reports r ON r.intersection_id = i.id
+    LEFT JOIN experiences e ON e.intersection_id = i.id
     LEFT JOIN report_media m ON m.report_id = r.id
-    GROUP BY r.id
-    ORDER BY r.created_at DESC
-  `) as unknown as ReportRow[];
+    WHERE ${query.trim().length === 0} OR i.location_text ILIKE ${pattern} OR i.neighborhood ILIKE ${pattern}
+    GROUP BY i.id
+    ORDER BY GREATEST(i.created_at, MAX(r.created_at), MAX(e.created_at)) DESC NULLS LAST
+  `) as unknown as IntersectionRow[];
 }
 
-export default async function BoardPage() {
-  const reports = await getReports();
+export default async function BoardPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const { q } = await searchParams;
+  const query = q ?? "";
+  const intersections = await getIntersections(query);
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-12">
@@ -46,33 +52,56 @@ export default async function BoardPage() {
       </div>
       <p className="mt-2 opacity-70">
         This is where neighbors&apos; experiences live instead of getting lost in a long Facebook
-        thread. Everything here is self-reported — clearly separate from the official DataSF crash
-        data used elsewhere on this site, never conflated with it.
+        thread. Each board below is scoped to one intersection, so everything reported about it
+        stays together. Everything here is self-reported — clearly separate from the official
+        DataSF crash data used elsewhere on this site, never conflated with it.
       </p>
 
-      <div className="mt-8 space-y-4">
-        {reports.length === 0 && (
+      <form className="mt-6">
+        <input
+          type="search"
+          name="q"
+          defaultValue={query}
+          placeholder="Search by intersection or neighborhood, e.g. Frederick & Stanyan"
+          className="w-full rounded-md border border-black/10 bg-transparent px-3 py-2 text-sm dark:border-white/20"
+        />
+      </form>
+
+      <div className="mt-6 space-y-4">
+        {intersections.length === 0 && query && (
+          <p className="opacity-60">
+            No boards match &quot;{query}&quot;.{" "}
+            <Link href="/board" className="underline">
+              Clear search
+            </Link>
+          </p>
+        )}
+        {intersections.length === 0 && !query && (
           <p className="opacity-60">No reports yet. Be the first to flag an intersection.</p>
         )}
-        {reports.map((r) => (
+        {intersections.map((i) => (
           <Link
-            key={r.id}
-            href={`/board/${r.id}`}
+            key={i.id}
+            href={`/board/${i.id}`}
             className="block rounded-md border border-black/10 p-4 hover:border-black/30 dark:border-white/20 dark:hover:border-white/40"
           >
-            <div className="font-medium">{r.title}</div>
-            <div className="text-sm opacity-60">
-              {r.location_text}
-              {r.neighborhood ? ` · ${r.neighborhood}` : ""}
+            <div className="font-medium">
+              {i.location_text}
+              {i.neighborhood ? ` · ${i.neighborhood}` : ""}
             </div>
             <div className="mt-2 flex gap-4 text-xs opacity-60">
               <span>
-                {r.experience_count} neighbor{r.experience_count === 1 ? "" : "s"} reported
+                {i.report_count} report{i.report_count === 1 ? "" : "s"}
               </span>
-              {r.near_miss_count > 0 && <span>{r.near_miss_count} near-miss reports</span>}
-              {r.media_count > 0 && (
+              {i.experience_count > 0 && (
                 <span>
-                  {r.media_count} photo/video{r.media_count === 1 ? "" : "s"}
+                  {i.experience_count} neighbor experience{i.experience_count === 1 ? "" : "s"}
+                </span>
+              )}
+              {i.near_miss_count > 0 && <span>{i.near_miss_count} near-miss reports</span>}
+              {i.media_count > 0 && (
+                <span>
+                  {i.media_count} photo/video{i.media_count === 1 ? "" : "s"}
                 </span>
               )}
             </div>

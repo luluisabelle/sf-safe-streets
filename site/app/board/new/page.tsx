@@ -1,12 +1,23 @@
 "use client";
 
 import { upload } from "@vercel/blob/client";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { IntersectionAutocomplete } from "@/components/IntersectionAutocomplete";
 
-export default function NewReportPage() {
+interface LockedIntersection {
+  id: number;
+  location_text: string;
+  neighborhood: string | null;
+}
+
+function NewReportForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const presetIntersectionId = searchParams.get("intersection");
+
+  const [locked, setLocked] = useState<LockedIntersection | null>(null);
+  const [loadingLocked, setLoadingLocked] = useState(Boolean(presetIntersectionId));
   const [title, setTitle] = useState("");
   const [locationText, setLocationText] = useState("");
   const [neighborhood, setNeighborhood] = useState<string | null>(null);
@@ -18,6 +29,19 @@ export default function NewReportPage() {
   const [files, setFiles] = useState<FileList | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!presetIntersectionId) return;
+    (async () => {
+      try {
+        const resp = await fetch(`/api/intersections/${presetIntersectionId}`);
+        const data = await resp.json();
+        if (resp.ok) setLocked(data.intersection);
+      } finally {
+        setLoadingLocked(false);
+      }
+    })();
+  }, [presetIntersectionId]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -38,9 +62,10 @@ export default function NewReportPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          intersection_id: locked?.id ?? null,
           title,
-          location_text: locationText,
-          neighborhood,
+          location_text: locked ? locked.location_text : locationText,
+          neighborhood: locked ? locked.neighborhood : neighborhood,
           lat,
           lon,
           story,
@@ -52,7 +77,7 @@ export default function NewReportPage() {
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error ?? "Failed to submit report");
 
-      router.push(`/board/${data.report.id}`);
+      router.push(`/board/${data.intersection.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       setSubmitting(false);
@@ -80,27 +105,38 @@ export default function NewReportPage() {
           />
         </label>
 
-        <label className="flex flex-col gap-1 text-sm">
+        <div className="flex flex-col gap-1 text-sm">
           Intersection / street
-          <IntersectionAutocomplete
-            value={locationText}
-            onChange={(text) => {
-              setLocationText(text);
-              // Free-typing after picking a suggestion invalidates the
-              // auto-detected neighborhood/coordinates -- don't keep stale ones.
-              setNeighborhood(null);
-              setLat(null);
-              setLon(null);
-            }}
-            onSelect={(s) => {
-              setLocationText(s.location);
-              setNeighborhood(s.neighborhood);
-              setLat(s.lat);
-              setLon(s.lon);
-            }}
-          />
-          {neighborhood && <span className="text-xs opacity-60">Neighborhood: {neighborhood}</span>}
-        </label>
+          {loadingLocked ? (
+            <span className="text-sm opacity-60">Loading intersection…</span>
+          ) : locked ? (
+            <div className="rounded-md border border-black/10 bg-black/5 px-3 py-2 text-sm dark:border-white/20 dark:bg-white/5">
+              {locked.location_text}
+              {locked.neighborhood ? ` · ${locked.neighborhood}` : ""}
+            </div>
+          ) : (
+            <>
+              <IntersectionAutocomplete
+                value={locationText}
+                onChange={(text) => {
+                  setLocationText(text);
+                  // Free-typing after picking a suggestion invalidates the
+                  // auto-detected neighborhood/coordinates -- don't keep stale ones.
+                  setNeighborhood(null);
+                  setLat(null);
+                  setLon(null);
+                }}
+                onSelect={(s) => {
+                  setLocationText(s.location);
+                  setNeighborhood(s.neighborhood);
+                  setLat(s.lat);
+                  setLon(s.lon);
+                }}
+              />
+              {neighborhood && <span className="text-xs opacity-60">Neighborhood: {neighborhood}</span>}
+            </>
+          )}
+        </div>
 
         <label className="flex flex-col gap-1 text-sm">
           What happened
@@ -155,12 +191,20 @@ export default function NewReportPage() {
 
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || loadingLocked}
           className="mt-2 rounded-md bg-foreground px-4 py-2 font-medium text-background disabled:opacity-50"
         >
           {submitting ? "Submitting…" : "Submit report"}
         </button>
       </form>
     </div>
+  );
+}
+
+export default function NewReportPage() {
+  return (
+    <Suspense>
+      <NewReportForm />
+    </Suspense>
   );
 }

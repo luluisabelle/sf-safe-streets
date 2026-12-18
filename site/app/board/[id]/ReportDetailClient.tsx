@@ -13,10 +13,10 @@ interface Experience {
 }
 
 export function ExperiencesSection({
-  reportId,
+  intersectionId,
   initialExperiences,
 }: {
-  reportId: number;
+  intersectionId: number;
   initialExperiences: Experience[];
 }) {
   const [experiences, setExperiences] = useState(initialExperiences);
@@ -46,12 +46,12 @@ export function ExperiencesSection({
         ))}
       </div>
 
-      <ExperienceForm reportId={reportId} onAdded={(e) => setExperiences((prev) => [...prev, e])} />
+      <ExperienceForm intersectionId={intersectionId} onAdded={(e) => setExperiences((prev) => [...prev, e])} />
     </>
   );
 }
 
-function ExperienceForm({ reportId, onAdded }: { reportId: number; onAdded: (e: Experience) => void }) {
+function ExperienceForm({ intersectionId, onAdded }: { intersectionId: number; onAdded: (e: Experience) => void }) {
   const [authorName, setAuthorName] = useState("");
   const [body, setBody] = useState("");
   const [nearMiss, setNearMiss] = useState(false);
@@ -63,7 +63,7 @@ function ExperienceForm({ reportId, onAdded }: { reportId: number; onAdded: (e: 
     setSubmitting(true);
     setError(null);
     try {
-      const resp = await fetch(`/api/reports/${reportId}/experiences`, {
+      const resp = await fetch(`/api/intersections/${intersectionId}/experiences`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ author_name: authorName, body, near_miss: nearMiss }),
@@ -115,7 +115,7 @@ function ExperienceForm({ reportId, onAdded }: { reportId: number; onAdded: (e: 
   );
 }
 
-export function LetterDrafter({ reportId }: { reportId: number }) {
+export function LetterDrafter({ intersectionId }: { intersectionId: number }) {
   const [consent, setConsent] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -125,7 +125,7 @@ export function LetterDrafter({ reportId }: { reportId: number }) {
     setLoading(true);
     setError(null);
     try {
-      const resp = await fetch(`/api/reports/${reportId}/letter`, { method: "POST" });
+      const resp = await fetch(`/api/intersections/${intersectionId}/letter`, { method: "POST" });
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error ?? "Failed to draft letter");
       setDraft(data.draft);
@@ -154,8 +154,8 @@ export function LetterDrafter({ reportId }: { reportId: number }) {
               onChange={(e) => setConsent(e.target.checked)}
               className="mt-0.5"
             />
-            I understand this draft will reference the report and experiences above, and that I&apos;m
-            responsible for reviewing, personalizing, and sending it myself if I choose to.
+            I understand this draft will reference all reports and experiences above, and that
+            I&apos;m responsible for reviewing, personalizing, and sending it myself if I choose to.
           </label>
           <button
             onClick={handleDraft}

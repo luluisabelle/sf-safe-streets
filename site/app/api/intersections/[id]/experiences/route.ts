@@ -11,11 +11,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   const db = sql();
-  const [report] = (await db`SELECT id FROM reports WHERE id = ${id}`) as unknown as { id: number }[];
-  if (!report) return NextResponse.json({ error: "Report not found" }, { status: 404 });
+  const [intersection] = (await db`SELECT id FROM intersections WHERE id = ${id}`) as unknown as { id: number }[];
+  if (!intersection) return NextResponse.json({ error: "Intersection not found" }, { status: 404 });
 
   const [experience] = (await db`
-    INSERT INTO experiences (report_id, author_name, body, near_miss)
+    INSERT INTO experiences (intersection_id, author_name, body, near_miss)
     VALUES (${id}, ${author_name}, ${text}, ${Boolean(near_miss)})
     RETURNING id, author_name, body, near_miss, created_at
   `) as unknown as { id: number; author_name: string; body: string; near_miss: boolean; created_at: string }[];
