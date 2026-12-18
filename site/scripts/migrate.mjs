@@ -31,7 +31,7 @@ async function main() {
   // lib/incidentTypes.ts) -- never inferred by a model -- so the data view
   // can sort/filter on them reliably. outcome and contributing_factor are
   // deliberately separate columns, not one flat enum: outcome is "what
-  // happened" (collision vs. near-miss), contributing_factor is an
+  // happened" (collision, near-miss or hazard), contributing_factor is an
   // optional guess at "why" (speeding, blocked crosswalk, ...) -- a near-
   // miss caused by speeding needs both, not a forced choice between them.
   await sql`
@@ -42,7 +42,7 @@ async function main() {
       story TEXT NOT NULL,
       author_name TEXT NOT NULL,
       author_email TEXT,
-      outcome TEXT NOT NULL DEFAULT 'collision',
+      outcome TEXT NOT NULL,
       contributing_factor TEXT,
       incident_date DATE,
       time_of_day TEXT,
@@ -66,7 +66,7 @@ async function main() {
       intersection_id INTEGER NOT NULL REFERENCES intersections(id) ON DELETE CASCADE,
       author_name TEXT NOT NULL,
       body TEXT NOT NULL,
-      outcome TEXT NOT NULL DEFAULT 'collision',
+      outcome TEXT NOT NULL,
       contributing_factor TEXT,
       incident_date DATE,
       time_of_day TEXT,

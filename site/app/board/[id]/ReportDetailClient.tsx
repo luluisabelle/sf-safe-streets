@@ -189,7 +189,7 @@ function DataView({ entries }: { entries: FeedEntry[] }) {
   // Phones show the first three columns; the rest moves into the expanded row
   const headers: { key: SortKey; label: string; wide?: boolean }[] = [
     { key: "date", label: "Date" },
-    { key: "outcome", label: "Outcome" },
+    { key: "outcome", label: "Type" },
     { key: "factor", label: "Factor", wide: true },
     { key: "time_of_day", label: "Time of day" },
     { key: "author", label: "Reported by", wide: true },
@@ -199,12 +199,12 @@ function DataView({ entries }: { entries: FeedEntry[] }) {
     <div className="mt-8">
       <div className="grid grid-cols-2 items-center gap-3 text-sm sm:flex">
         <select
-          aria-label="Filter by outcome"
+          aria-label="Filter by type of report"
           value={outcomeFilter}
           onChange={(e) => setOutcomeFilter(e.target.value)}
           className="field"
         >
-          <option value="all">Collision or near-miss</option>
+          <option value="all">All types</option>
           {OUTCOMES.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
@@ -342,7 +342,7 @@ function ExperienceForm({
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [authorName, setAuthorName] = useState("");
   const [body, setBody] = useState("");
-  const [outcome, setOutcome] = useState<string>("collision");
+  const [outcome, setOutcome] = useState("");
   const [contributingFactor, setContributingFactor] = useState("");
   const [incidentDate, setIncidentDate] = useState("");
   const [timeOfDay, setTimeOfDay] = useState("");
@@ -384,7 +384,7 @@ function ExperienceForm({
       setAuthorName("");
       setIsAnonymous(false);
       setBody("");
-      setOutcome("collision");
+      setOutcome("");
       setContributingFactor("");
       setIncidentDate("");
       setTimeOfDay("");
@@ -410,12 +410,16 @@ function ExperienceForm({
         />
         <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-4">
           <label className="flex min-w-0 flex-col gap-2 text-sm font-medium">
-            What happened
+            Type of report
             <select
+              required
               value={outcome}
               onChange={(e) => setOutcome(e.target.value)}
               className="field w-full"
             >
+              <option value="" disabled>
+                Choose one
+              </option>
               {OUTCOMES.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}

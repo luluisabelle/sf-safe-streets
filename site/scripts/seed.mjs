@@ -19,7 +19,7 @@ const SEED = [
         author_name: "Priya N.",
         story:
           "I cross here every morning on my way to BART and at least twice a week a car turns right on red without even slowing down to check for people already in the crosswalk. There's a lot of foot traffic because of the BART entrance and the bus stop, and it feels like it's only a matter of time before someone gets hit.",
-        outcome: "near_miss",
+        outcome: "hazard",
         contributing_factor: "failure_to_yield",
         incident_date: "2026-11-02",
         time_of_day: "morning",
@@ -29,7 +29,7 @@ const SEED = [
         author_name: "Daniel R.",
         story:
           "The pedestrian signal on the south crosswalk doesn't give enough time for slower walkers, especially elderly folks heading to the senior center down the block. I've seen people still in the street when the light turns.",
-        outcome: "near_miss",
+        outcome: "hazard",
         contributing_factor: null,
         incident_date: "2026-10-14",
         time_of_day: "midday",
@@ -47,7 +47,7 @@ const SEED = [
       {
         author_name: "Omar K.",
         body: "This corner is chaos during rush hour, between BART riders, the 14/49 bus stop, and double-parked cars.",
-        outcome: "near_miss",
+        outcome: "hazard",
         contributing_factor: null,
         incident_date: null,
         time_of_day: "evening",
@@ -91,7 +91,7 @@ const SEED = [
       {
         author_name: "Ming-Hui C.",
         body: "Left turn arrow is too short -- cars rush through after it turns red.",
-        outcome: "near_miss",
+        outcome: "hazard",
         contributing_factor: "red_light_running",
         incident_date: null,
         time_of_day: null,
@@ -109,7 +109,7 @@ const SEED = [
         author_name: "Ava S.",
         story:
           "This is a packed commercial corridor and double-parked delivery vehicles are a daily occurrence right at the intersection. Cyclists swerving around them end up in the pedestrian crossing path right as people are stepping off the curb.",
-        outcome: "near_miss",
+        outcome: "hazard",
         contributing_factor: "blocked_crosswalk",
         incident_date: "2026-12-05",
         time_of_day: "midday",
@@ -128,7 +128,7 @@ const SEED = [
         author_name: "Beatriz O.",
         story:
           "The curve in the road combined with parked cars right up to the corner makes it hard for drivers to see anyone waiting to cross Stanyan. I've started waving my arms to make sure oncoming cars actually see me before stepping out.",
-        outcome: "near_miss",
+        outcome: "hazard",
         contributing_factor: "other",
         incident_date: "2026-09-30",
         time_of_day: "night",

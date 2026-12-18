@@ -16,8 +16,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!author_name?.trim() || !text?.trim()) {
     return NextResponse.json({ error: "author_name and body are required" }, { status: 400 });
   }
-  if (outcome && !OUTCOMES.some((o) => o.value === outcome)) {
-    return NextResponse.json({ error: "Invalid outcome" }, { status: 400 });
+  if (!OUTCOMES.some((o) => o.value === outcome)) {
+    return NextResponse.json({ error: "Choose a type of report" }, { status: 400 });
   }
   if (contributing_factor && !CONTRIBUTING_FACTORS.some((f) => f.value === contributing_factor)) {
     return NextResponse.json({ error: "Invalid contributing_factor" }, { status: 400 });
@@ -32,7 +32,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const [experience] = (await db`
     INSERT INTO experiences (intersection_id, author_name, body, outcome, contributing_factor, incident_date, time_of_day)
-    VALUES (${id}, ${author_name}, ${text}, ${outcome || "collision"}, ${contributing_factor || null}, ${incident_date || null}, ${time_of_day || null})
+    VALUES (${id}, ${author_name}, ${text}, ${outcome}, ${contributing_factor || null}, ${incident_date || null}, ${time_of_day || null})
     RETURNING id, author_name, body, outcome, contributing_factor, incident_date, time_of_day, created_at
   `) as unknown as {
     id: number;

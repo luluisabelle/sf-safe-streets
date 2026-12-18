@@ -26,7 +26,7 @@ function NewReportForm() {
   const [lat, setLat] = useState<number | null>(null);
   const [lon, setLon] = useState<number | null>(null);
   const [story, setStory] = useState("");
-  const [outcome, setOutcome] = useState("collision");
+  const [outcome, setOutcome] = useState("");
   const [contributingFactor, setContributingFactor] = useState("");
   const [incidentDate, setIncidentDate] = useState("");
   const [timeOfDay, setTimeOfDay] = useState("");
@@ -173,12 +173,16 @@ function NewReportForm() {
           <div className="flex min-w-0 flex-col gap-6">
             <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-4">
               <label className="flex min-w-0 flex-col gap-2 text-sm font-medium">
-                Outcome
+                Type of report
                 <select
+                  required
                   value={outcome}
                   onChange={(e) => setOutcome(e.target.value)}
                   className="field w-full"
                 >
+                  <option value="" disabled>
+                    Choose one
+                  </option>
                   {OUTCOMES.map((o) => (
                     <option key={o.value} value={o.value}>
                       {o.label}

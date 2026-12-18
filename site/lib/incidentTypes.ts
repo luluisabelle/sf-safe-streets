@@ -14,9 +14,15 @@
 // records can never contain at all -- a collision eventually shows up
 // there, a near-miss never does), which is why it's required while the
 // cause is just a helpful optional guess.
+//
+// "hazard" covers ongoing problems where nobody was hit or nearly hit (a
+// short signal, a blind corner). Without it those had to be filed as a
+// near-miss or collision, and letters to officials repeated the claim. For
+// the same reason neither the forms nor the API assume an outcome.
 export const OUTCOMES = [
   { value: "collision", label: "Collision" },
   { value: "near_miss", label: "Near-miss" },
+  { value: "hazard", label: "Hazard or concern" },
 ] as const;
 
 export type Outcome = (typeof OUTCOMES)[number]["value"];
