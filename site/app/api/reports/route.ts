@@ -1,16 +1,36 @@
 import { NextResponse } from "next/server";
 import { findOrCreateIntersection, sql } from "@/lib/db";
+import { INCIDENT_TYPES, TIME_OF_DAY } from "@/lib/incidentTypes";
 
 export async function POST(request: Request) {
   const body = await request.json();
-  const { intersection_id, title, location_text, neighborhood, lat, lon, story, author_name, author_email, media } =
-    body;
+  const {
+    intersection_id,
+    title,
+    location_text,
+    neighborhood,
+    lat,
+    lon,
+    story,
+    author_name,
+    author_email,
+    media,
+    incident_type,
+    incident_date,
+    time_of_day,
+  } = body;
 
   if (!title?.trim() || !story?.trim() || !author_name?.trim() || (!intersection_id && !location_text?.trim())) {
     return NextResponse.json(
       { error: "title, story, author_name, and either intersection_id or location_text are required" },
       { status: 400 }
     );
+  }
+  if (incident_type && !INCIDENT_TYPES.some((t) => t.value === incident_type)) {
+    return NextResponse.json({ error: "Invalid incident_type" }, { status: 400 });
+  }
+  if (time_of_day && !TIME_OF_DAY.some((t) => t.value === time_of_day)) {
+    return NextResponse.json({ error: "Invalid time_of_day" }, { status: 400 });
   }
 
   const db = sql();
@@ -31,9 +51,15 @@ export async function POST(request: Request) {
   }
 
   const [report] = (await db`
-    INSERT INTO reports (intersection_id, title, story, author_name, author_email)
-    VALUES (${intersection.id}, ${title}, ${story}, ${author_name}, ${author_email ?? null})
-    RETURNING id, intersection_id, title, story, author_name, created_at
+    INSERT INTO reports (
+      intersection_id, title, story, author_name, author_email,
+      incident_type, near_miss, incident_date, time_of_day
+    )
+    VALUES (
+      ${intersection.id}, ${title}, ${story}, ${author_name}, ${author_email ?? null},
+      ${incident_type ?? null}, ${incident_type === "near_miss"}, ${incident_date || null}, ${time_of_day || null}
+    )
+    RETURNING id, intersection_id, title, story, author_name, incident_type, near_miss, incident_date, time_of_day, created_at
   `) as unknown as { id: number; intersection_id: number }[];
 
   const mediaItems: { url: string; media_type: string }[] = Array.isArray(media) ? media : [];

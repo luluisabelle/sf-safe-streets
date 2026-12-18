@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { LocationHover } from "@/components/LocationHover";
 import { sql } from "@/lib/db";
-import { ExperiencesSection, LetterDrafter } from "./ReportDetailClient";
+import { IntersectionFeed, LetterDrafter, type FeedEntry } from "./ReportDetailClient";
 
 // Always reflects live DB state -- must not be statically prerendered at
 // build time under cacheComponents.
@@ -20,6 +20,10 @@ interface ReportRow {
   title: string;
   story: string;
   author_name: string;
+  incident_type: string | null;
+  near_miss: boolean;
+  incident_date: string | null;
+  time_of_day: string | null;
   created_at: string;
 }
 interface Media {
@@ -28,12 +32,25 @@ interface Media {
   url: string;
   media_type: "photo" | "video";
 }
-interface Experience {
+interface ExperienceRow {
   id: number;
   author_name: string;
   body: string;
   near_miss: boolean;
+  incident_type: string | null;
+  incident_date: string | null;
+  time_of_day: string | null;
   created_at: string;
+}
+
+// The Neon driver returns TIMESTAMPTZ/DATE columns as native Date objects,
+// not strings, even though the raw SQL result is spread into plain
+// interfaces above. Normalize to ISO strings here so string methods
+// (.localeCompare, .slice) used for sorting/display downstream don't
+// crash on a Date instance.
+function iso(value: string | Date | null): string | null {
+  if (value == null) return null;
+  return value instanceof Date ? value.toISOString() : value;
 }
 
 async function getIntersectionDetail(id: string) {
@@ -42,7 +59,8 @@ async function getIntersectionDetail(id: string) {
   if (!intersection) return null;
 
   const reports = (await db`
-    SELECT id, title, story, author_name, created_at FROM reports WHERE intersection_id = ${id} ORDER BY created_at ASC
+    SELECT id, title, story, author_name, incident_type, near_miss, incident_date, time_of_day, created_at
+    FROM reports WHERE intersection_id = ${id} ORDER BY created_at DESC
   `) as unknown as ReportRow[];
   const reportIds = reports.map((r) => r.id);
   const media = reportIds.length
@@ -51,8 +69,9 @@ async function getIntersectionDetail(id: string) {
       `) as unknown as Media[])
     : [];
   const experiences = (await db`
-    SELECT id, author_name, body, near_miss, created_at FROM experiences WHERE intersection_id = ${id} ORDER BY created_at ASC
-  `) as unknown as Experience[];
+    SELECT id, author_name, body, near_miss, incident_type, incident_date, time_of_day, created_at
+    FROM experiences WHERE intersection_id = ${id} ORDER BY created_at DESC
+  `) as unknown as ExperienceRow[];
 
   return { intersection, reports, media, experiences };
 }
@@ -62,6 +81,38 @@ export default async function IntersectionDetailPage({ params }: { params: Promi
   const data = await getIntersectionDetail(id);
   if (!data) notFound();
   const { intersection, reports, media, experiences } = data;
+
+  // Reports and experiences are merged into one feed here -- a dedicated
+  // "report" vs "experience" split on the page was confusing when the
+  // whole point is that everything about one intersection belongs together.
+  const entries: FeedEntry[] = [
+    ...reports.map((r) => ({
+      id: `report-${r.id}`,
+      kind: "report" as const,
+      author_name: r.author_name,
+      title: r.title,
+      text: r.story,
+      incident_type: r.incident_type,
+      near_miss: r.near_miss,
+      incident_date: iso(r.incident_date),
+      time_of_day: r.time_of_day,
+      created_at: iso(r.created_at)!,
+      media: media.filter((m) => m.report_id === r.id),
+    })),
+    ...experiences.map((e) => ({
+      id: `experience-${e.id}`,
+      kind: "experience" as const,
+      author_name: e.author_name,
+      title: null,
+      text: e.body,
+      incident_type: e.incident_type,
+      near_miss: e.near_miss,
+      incident_date: iso(e.incident_date),
+      time_of_day: e.time_of_day,
+      created_at: iso(e.created_at)!,
+      media: [],
+    })),
+  ].sort((a, b) => b.created_at.localeCompare(a.created_at));
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-12">
@@ -78,7 +129,7 @@ export default async function IntersectionDetailPage({ params }: { params: Promi
 
       <div className="mt-6 flex items-center justify-between">
         <h2 className="text-lg font-semibold">
-          {reports.length} report{reports.length === 1 ? "" : "s"} at this intersection
+          {entries.length} report{entries.length === 1 ? "" : "s"} at this intersection
         </h2>
         <Link
           href={`/board/new?intersection=${intersection.id}`}
@@ -88,33 +139,7 @@ export default async function IntersectionDetailPage({ params }: { params: Promi
         </Link>
       </div>
 
-      <div className="mt-4 space-y-6">
-        {reports.map((r) => {
-          const reportMedia = media.filter((m) => m.report_id === r.id);
-          return (
-            <div key={r.id} className="rounded-md border border-black/10 p-4 dark:border-white/20">
-              <div className="font-medium">{r.title}</div>
-              <div className="text-xs opacity-60">reported by {r.author_name}</div>
-              <p className="mt-2 whitespace-pre-wrap text-sm">{r.story}</p>
-              {reportMedia.length > 0 && (
-                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {reportMedia.map((m) =>
-                    m.media_type === "video" ? (
-                      // eslint-disable-next-line jsx-a11y/media-has-caption
-                      <video key={m.id} src={m.url} controls className="aspect-square w-full rounded-md object-cover" />
-                    ) : (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img key={m.id} src={m.url} alt="" className="aspect-square w-full rounded-md object-cover" />
-                    )
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      <ExperiencesSection intersectionId={intersection.id} initialExperiences={experiences} />
+      <IntersectionFeed intersectionId={intersection.id} initialEntries={entries} />
       <LetterDrafter intersectionId={intersection.id} />
     </div>
   );

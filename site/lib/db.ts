@@ -31,6 +31,10 @@ export interface Report {
   title: string;
   story: string;
   author_name: string;
+  incident_type: string | null;
+  near_miss: boolean;
+  incident_date: string | null;
+  time_of_day: string | null;
   created_at: string;
 }
 
@@ -47,6 +51,9 @@ export interface Experience {
   author_name: string;
   body: string;
   near_miss: boolean;
+  incident_type: string | null;
+  incident_date: string | null;
+  time_of_day: string | null;
   created_at: string;
 }
 

@@ -1,24 +1,22 @@
 // One-off schema setup for the bulletin board. Run with:
 //   npx dotenv -e .env.local -- node scripts/migrate.mjs
 //
-// Schema v2: the intersection is the primary entity. Multiple reports and
-// experiences can live under one intersection instead of each report
-// carrying its own copy of location/neighborhood/lat/lon.
+// This is a demo/portfolio project, not a production system with data
+// worth preserving across schema changes -- so this script always reflects
+// the CURRENT desired schema (drop + recreate) instead of accumulating a
+// permanent history of ALTER statements. Re-run scripts/seed.mjs after.
 import { neon } from "@neondatabase/serverless";
 
 const sql = neon(process.env.DATABASE_URL);
 
 async function main() {
-  // v1 -> v2: intersection became the primary entity. The only rows in these
-  // tables were test data from development, so we drop and recreate rather
-  // than writing a data migration.
   await sql`DROP TABLE IF EXISTS report_media`;
   await sql`DROP TABLE IF EXISTS experiences`;
   await sql`DROP TABLE IF EXISTS reports`;
   await sql`DROP TABLE IF EXISTS intersections`;
 
   await sql`
-    CREATE TABLE IF NOT EXISTS intersections (
+    CREATE TABLE intersections (
       id SERIAL PRIMARY KEY,
       location_text TEXT NOT NULL,
       location_key TEXT NOT NULL UNIQUE,
@@ -29,20 +27,27 @@ async function main() {
     )
   `;
 
+  // incident_type/time_of_day are reporter-picked (see lib/incidentTypes.ts)
+  // -- never inferred by a model -- so the data view can sort/filter on
+  // them reliably.
   await sql`
-    CREATE TABLE IF NOT EXISTS reports (
+    CREATE TABLE reports (
       id SERIAL PRIMARY KEY,
       intersection_id INTEGER NOT NULL REFERENCES intersections(id) ON DELETE CASCADE,
       title TEXT NOT NULL,
       story TEXT NOT NULL,
       author_name TEXT NOT NULL,
       author_email TEXT,
+      incident_type TEXT,
+      near_miss BOOLEAN NOT NULL DEFAULT false,
+      incident_date DATE,
+      time_of_day TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `;
 
   await sql`
-    CREATE TABLE IF NOT EXISTS report_media (
+    CREATE TABLE report_media (
       id SERIAL PRIMARY KEY,
       report_id INTEGER NOT NULL REFERENCES reports(id) ON DELETE CASCADE,
       url TEXT NOT NULL,
@@ -52,19 +57,22 @@ async function main() {
   `;
 
   await sql`
-    CREATE TABLE IF NOT EXISTS experiences (
+    CREATE TABLE experiences (
       id SERIAL PRIMARY KEY,
       intersection_id INTEGER NOT NULL REFERENCES intersections(id) ON DELETE CASCADE,
       author_name TEXT NOT NULL,
       body TEXT NOT NULL,
       near_miss BOOLEAN NOT NULL DEFAULT false,
+      incident_type TEXT,
+      incident_date DATE,
+      time_of_day TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `;
 
-  await sql`CREATE INDEX IF NOT EXISTS reports_intersection_id_idx ON reports (intersection_id)`;
-  await sql`CREATE INDEX IF NOT EXISTS experiences_intersection_id_idx ON experiences (intersection_id)`;
-  await sql`CREATE INDEX IF NOT EXISTS report_media_report_id_idx ON report_media (report_id)`;
+  await sql`CREATE INDEX reports_intersection_id_idx ON reports (intersection_id)`;
+  await sql`CREATE INDEX experiences_intersection_id_idx ON experiences (intersection_id)`;
+  await sql`CREATE INDEX report_media_report_id_idx ON report_media (report_id)`;
 
   console.log("migration complete");
 }

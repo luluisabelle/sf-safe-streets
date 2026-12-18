@@ -19,18 +19,42 @@ const SEED = [
         author_name: "Priya N.",
         story:
           "I cross here every morning on my way to BART and at least twice a week a car turns right on red without even slowing down to check for people already in the crosswalk. There's a lot of foot traffic because of the BART entrance and the bus stop, and it feels like it's only a matter of time before someone gets hit.",
+        incident_type: "failure_to_yield",
+        incident_date: "2026-11-02",
+        time_of_day: "morning",
       },
       {
         title: "No visible countdown signal on the Mission St side",
         author_name: "Daniel R.",
         story:
           "The pedestrian signal on the south crosswalk doesn't give enough time for slower walkers, especially elderly folks heading to the senior center down the block. I've seen people still in the street when the light turns.",
+        incident_type: "other",
+        incident_date: "2026-10-14",
+        time_of_day: "midday",
       },
     ],
     experiences: [
-      { author_name: "Grace T.", body: "Nearly got clipped by a car turning left from Mission onto 16th last month. Driver didn't even look.", near_miss: true },
-      { author_name: "Omar K.", body: "This corner is chaos during rush hour, between BART riders, the 14/49 bus stop, and double-parked cars.", near_miss: false },
-      { author_name: "Linh V.", body: "My kid's stroller got boxed in by a car that pulled into the crosswalk to beat the light.", near_miss: true },
+      {
+        author_name: "Grace T.",
+        body: "Nearly got clipped by a car turning left from Mission onto 16th last month. Driver didn't even look.",
+        incident_type: "near_miss",
+        incident_date: "2026-11-09",
+        time_of_day: "evening",
+      },
+      {
+        author_name: "Omar K.",
+        body: "This corner is chaos during rush hour, between BART riders, the 14/49 bus stop, and double-parked cars.",
+        incident_type: "other",
+        incident_date: null,
+        time_of_day: "evening",
+      },
+      {
+        author_name: "Linh V.",
+        body: "My kid's stroller got boxed in by a car that pulled into the crosswalk to beat the light.",
+        incident_type: "near_miss",
+        incident_date: "2026-12-01",
+        time_of_day: "morning",
+      },
     ],
   },
   {
@@ -44,11 +68,26 @@ const SEED = [
         author_name: "Jordan M.",
         story:
           "Even with the road diet a few years back, cars still regularly go 40+ in a 25 zone here. I've watched close calls at this intersection almost every time I walk my dog in the evening. The crossing distance is long and there's no median refuge on the north crosswalk.",
+        incident_type: "speeding",
+        incident_date: "2026-11-20",
+        time_of_day: "evening",
       },
     ],
     experiences: [
-      { author_name: "Esteban F.", body: "Saw a cyclist get forced onto the sidewalk by a car cutting the corner too tight turning onto Geary.", near_miss: true },
-      { author_name: "Ming-Hui C.", body: "Left turn arrow is too short -- cars rush through after it turns red.", near_miss: false },
+      {
+        author_name: "Esteban F.",
+        body: "Saw a cyclist get forced onto the sidewalk by a car cutting the corner too tight turning onto Geary.",
+        incident_type: "near_miss",
+        incident_date: "2026-10-30",
+        time_of_day: "midday",
+      },
+      {
+        author_name: "Ming-Hui C.",
+        body: "Left turn arrow is too short -- cars rush through after it turns red.",
+        incident_type: "red_light_running",
+        incident_date: null,
+        time_of_day: null,
+      },
     ],
   },
   {
@@ -62,6 +101,9 @@ const SEED = [
         author_name: "Ava S.",
         story:
           "This is a packed commercial corridor and double-parked delivery vehicles are a daily occurrence right at the intersection. Cyclists swerving around them end up in the pedestrian crossing path right as people are stepping off the curb.",
+        incident_type: "blocked_crosswalk",
+        incident_date: "2026-12-05",
+        time_of_day: "midday",
       },
     ],
     experiences: [],
@@ -77,10 +119,19 @@ const SEED = [
         author_name: "Beatriz O.",
         story:
           "The curve in the road combined with parked cars right up to the corner makes it hard for drivers to see anyone waiting to cross Stanyan. I've started waving my arms to make sure oncoming cars actually see me before stepping out.",
+        incident_type: "other",
+        incident_date: "2026-09-30",
+        time_of_day: "night",
       },
     ],
     experiences: [
-      { author_name: "Henry W.", body: "Near-miss on my bike here -- a driver rolled through the stop sign without pausing.", near_miss: true },
+      {
+        author_name: "Henry W.",
+        body: "Near-miss on my bike here -- a driver rolled through the stop sign without pausing.",
+        incident_type: "near_miss",
+        incident_date: "2026-12-10",
+        time_of_day: "night",
+      },
     ],
   },
 ];
@@ -109,14 +160,20 @@ async function main() {
 
     for (const report of entry.reports) {
       await sql`
-        INSERT INTO reports (intersection_id, title, story, author_name)
-        VALUES (${intersection.id}, ${report.title}, ${report.story}, ${report.author_name})
+        INSERT INTO reports (intersection_id, title, story, author_name, incident_type, near_miss, incident_date, time_of_day)
+        VALUES (
+          ${intersection.id}, ${report.title}, ${report.story}, ${report.author_name},
+          ${report.incident_type}, ${report.incident_type === "near_miss"}, ${report.incident_date}, ${report.time_of_day}
+        )
       `;
     }
     for (const exp of entry.experiences) {
       await sql`
-        INSERT INTO experiences (intersection_id, author_name, body, near_miss)
-        VALUES (${intersection.id}, ${exp.author_name}, ${exp.body}, ${exp.near_miss})
+        INSERT INTO experiences (intersection_id, author_name, body, near_miss, incident_type, incident_date, time_of_day)
+        VALUES (
+          ${intersection.id}, ${exp.author_name}, ${exp.body},
+          ${exp.incident_type === "near_miss"}, ${exp.incident_type}, ${exp.incident_date}, ${exp.time_of_day}
+        )
       `;
     }
     console.log(`seeded ${entry.location_text} (intersection ${intersection.id})`);

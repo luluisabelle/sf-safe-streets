@@ -4,6 +4,7 @@ import { upload } from "@vercel/blob/client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { IntersectionAutocomplete } from "@/components/IntersectionAutocomplete";
+import { INCIDENT_TYPES, TIME_OF_DAY } from "@/lib/incidentTypes";
 
 interface LockedIntersection {
   id: number;
@@ -24,6 +25,9 @@ function NewReportForm() {
   const [lat, setLat] = useState<number | null>(null);
   const [lon, setLon] = useState<number | null>(null);
   const [story, setStory] = useState("");
+  const [incidentType, setIncidentType] = useState("");
+  const [incidentDate, setIncidentDate] = useState("");
+  const [timeOfDay, setTimeOfDay] = useState("");
   const [authorName, setAuthorName] = useState("");
   const [authorEmail, setAuthorEmail] = useState("");
   const [files, setFiles] = useState<FileList | null>(null);
@@ -69,6 +73,9 @@ function NewReportForm() {
           lat,
           lon,
           story,
+          incident_type: incidentType || null,
+          incident_date: incidentDate || null,
+          time_of_day: timeOfDay || null,
           author_name: authorName,
           author_email: authorEmail || null,
           media,
@@ -149,6 +156,48 @@ function NewReportForm() {
             className="rounded-md border border-black/10 bg-transparent px-3 py-2 dark:border-white/20"
           />
         </label>
+
+        <div className="flex flex-wrap gap-3">
+          <label className="flex flex-col gap-1 text-sm">
+            Type of incident
+            <select
+              value={incidentType}
+              onChange={(e) => setIncidentType(e.target.value)}
+              className="rounded-md border border-black/10 bg-transparent px-2 py-1.5 dark:border-white/20"
+            >
+              <option value="">Not specified</option>
+              {INCIDENT_TYPES.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            When (optional)
+            <input
+              type="date"
+              value={incidentDate}
+              onChange={(e) => setIncidentDate(e.target.value)}
+              className="rounded-md border border-black/10 bg-transparent px-2 py-1.5 dark:border-white/20"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            Time of day
+            <select
+              value={timeOfDay}
+              onChange={(e) => setTimeOfDay(e.target.value)}
+              className="rounded-md border border-black/10 bg-transparent px-2 py-1.5 dark:border-white/20"
+            >
+              <option value="">Not specified</option>
+              {TIME_OF_DAY.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
 
         <label className="flex flex-col gap-1 text-sm">
           Photos or videos (optional)
