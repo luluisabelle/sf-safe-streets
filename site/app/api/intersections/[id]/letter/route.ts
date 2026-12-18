@@ -1,7 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
-import { isOnHighInjuryNetwork, topIntersections } from "@/lib/crashTools";
+import { intersectionCrashRecord } from "@/lib/crashTools";
 import { incidentTypeLabel } from "@/lib/incidentTypes";
 
 // The Neon driver returns DATE columns as native Date objects, not plain
@@ -12,11 +12,27 @@ function isoDate(value: string | Date | null): string | null {
   return value instanceof Date ? value.toISOString().slice(0, 10) : value;
 }
 
+const SITE_URL = "https://sf-safe-streets.vercel.app";
+
+// Appended by code, not written by the model, so the links and the wording
+// are the same every time. Plain text, because the letter gets pasted into
+// an email.
+function sourcesNote(intersectionId: number, hasOfficialData: boolean): string {
+  const official = hasOfficialData
+    ? "Crash figures are from San Francisco's public DataSF records (https://data.sfgov.org/d/ubvf-ztfx). "
+    : "";
+  return (
+    `Sources: ${official}Neighbor reports are self-reported and unverified, collected at ` +
+    `${SITE_URL}/board/${intersectionId}. This letter was drafted with SaFer Streets, a ` +
+    "volunteer-built tool, and reviewed by the sender."
+  );
+}
+
 // Reconciles two sources explicitly, never blending them into one number:
-// official DataSF crash stats (computed the same way the chat tool computes
-// them -- code does the math, not the model) and self-reported community
-// evidence from the bulletin board -- every report and experience posted
-// under this intersection, counted here, not estimated by the model.
+// official DataSF crash stats for this exact intersection (code does the
+// math, not the model) and self-reported community evidence from the bulletin
+// board -- every report and experience posted under this intersection,
+// counted here, not estimated by the model.
 // Claude/Gemini's job is only to write the letter around numbers it's
 // handed, already labeled by source.
 export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -40,35 +56,45 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     SELECT author_name, body, near_miss, incident_type, incident_date, created_at
     FROM experiences WHERE intersection_id = ${id} ORDER BY created_at ASC
   `) as unknown as { author_name: string; body: string; near_miss: boolean; incident_type: string | null; incident_date: string | null }[];
-  const nearMissCount = reports.filter((r) => r.near_miss).length + experiences.filter((e) => e.near_miss).length;
+  const reportNearMisses = reports.filter((r) => r.near_miss).length;
+  const experienceNearMisses = experiences.filter((e) => e.near_miss).length;
 
-  let officialContext = "No official neighborhood was specified for this intersection, so no DataSF cross-reference is available.";
-  if (intersection.neighborhood) {
-    try {
-      const today = new Date();
-      const fiveYearsAgo = new Date(today.getFullYear() - 5, 0, 1);
-      const lastFullYear = new Date(today.getFullYear() - 1, 11, 31);
-      const startDate = fiveYearsAgo.toISOString().slice(0, 10);
-      const endDate = lastFullYear.toISOString().slice(0, 10);
+  // The last five full calendar years
+  const lastYear = new Date().getUTCFullYear() - 1;
+  const firstYear = lastYear - 4;
+  let record: Awaited<ReturnType<typeof intersectionCrashRecord>>;
+  try {
+    record = await intersectionCrashRecord({
+      location: intersection.location_text,
+      start_date: `${firstYear}-01-01`,
+      end_date: `${lastYear}-12-31`,
+    });
+  } catch {
+    // Better no letter than one that quietly leaves out the official record
+    return NextResponse.json(
+      { error: "The city's crash data isn't responding right now, so the letter wasn't drafted. Please try again in a minute." },
+      { status: 503 }
+    );
+  }
 
-      const top = await topIntersections({ neighborhood: intersection.neighborhood, start_date: startDate, end_date: endDate, n: 10 });
-      const match = top.locations.find((l) =>
-        l.location.toLowerCase().includes(intersection.location_text.toLowerCase().split(/[&,]/)[0].trim())
-      );
-      if (match) {
-        const hin = await isOnHighInjuryNetwork({
-          neighborhood: intersection.neighborhood,
-          start_date: startDate,
-          end_date: endDate,
-          location: match.location,
-        });
-        officialContext = `Official DataSF records (${startDate} to ${endDate}, pedestrian crashes) for ${match.location}: ${match.crash_count} recorded crashes, severity-weighted score ${match.severity_score}. High Injury Network status: ${hin.confirmed_on_2022_hin} confirmed on the 2022 HIN, ${hin.unknown_no_segment_id} unknown (no segment ID -- NOT the same as "not on the network").`;
-      } else {
-        officialContext = `This location was not found among the top-ranked pedestrian crash locations in ${intersection.neighborhood} in official DataSF records for ${startDate} to ${endDate}. That may mean it's genuinely lower-crash by official counts, or that near-misses and minor incidents here simply aren't captured by official data -- both are worth stating honestly.`;
-      }
-    } catch (e) {
-      officialContext = `Could not cross-reference official data: ${e instanceof Error ? e.message : String(e)}`;
-    }
+  let officialContext: string;
+  if (!record) {
+    officialContext =
+      "DataSF has no crash records under this intersection name, which may only mean the name is spelled differently there. Do not state any official crash figure or claim there were none.";
+  } else if (record.crash_count === 0) {
+    officialContext = `DataSF records for ${firstYear} through ${lastYear} show 0 injury crashes involving pedestrians at or near this intersection. Near-misses and minor incidents are not captured by official data, so this does not show the intersection is safe. Say so honestly.`;
+  } else {
+    officialContext = [
+      `- Injury crashes involving pedestrians at or near this intersection, ${firstYear} through ${lastYear}: ${record.crash_count}`,
+      ...Object.entries(record.by_severity).map(([label, n]) => `  - severity "${label}": ${n}`),
+      ...[
+        { label: "on a street segment in the city's 2022 High Injury Network", n: record.on_2022_hin },
+        { label: "on a segment outside the city's 2022 High Injury Network", n: record.not_on_2022_hin },
+        { label: "could not be matched to the city's 2022 High Injury Network either way", n: record.hin_unknown },
+      ]
+        .filter(({ n }) => n > 0)
+        .map(({ label, n }) => `- Of those ${record.crash_count}, ${label}: ${n}`),
+    ].join("\n");
   }
 
   const prompt = `Draft a respectful, factual letter from a neighborhood resident to a San Francisco
@@ -80,15 +106,24 @@ Rules:
   (both full reports and shorter added experiences). Say explicitly that the community evidence
   is self-reported, not verified official data.
 - Do not invent or round any number. Use only the exact figures given below.
+- Write the figures into natural sentences, with normal singulars and plurals and dates like
+  "November 2, 2026". Crashes that could not be matched to
+  the High Injury Network are unknown; never describe them as outside it.
+- Refer to neighbors by name or as "they"; never guess anyone's gender.
+- Plain text only, no markdown, bold, or headings: it will be pasted into an email. Do not
+  repeat the bracketed category labels; describe them in words.
 - Tone: factual and specific, not alarmist. This goes to an elected official's office.
-- End with a clear, concrete ask (e.g. a traffic safety review of the intersection).
+- End with a clear, concrete ask (e.g. a traffic safety review of the intersection), then a
+  sign-off with the placeholder [Your name].
+- Do not add a sources list, links, or a note about how the letter was written. That is added
+  separately below the signature.
 
 OFFICIAL DATA:
 ${officialContext}
 
 INTERSECTION: ${intersection.location_text}
 
-COMMUNITY REPORTS (${reports.length} total, ${nearMissCount} total near-misses across all reports and experiences below):
+COMMUNITY REPORTS (${reports.length} total, ${reportNearMisses} of them near-misses):
 ${
   reports
     .map(
@@ -98,7 +133,7 @@ ${
     .join("\n") || "(none yet)"
 }
 
-ADDITIONAL NEIGHBOR EXPERIENCES (${experiences.length} total):
+ADDITIONAL NEIGHBOR EXPERIENCES (${experiences.length} total, ${experienceNearMisses} of them near-misses):
 ${
   experiences
     .map(
@@ -112,5 +147,8 @@ ${
   const ai = new GoogleGenAI({ apiKey });
   const interaction = await ai.interactions.create({ model: "gemini-3.5-flash-lite", input: prompt });
 
-  return NextResponse.json({ draft: interaction.output_text ?? "" });
+  const letter = interaction.output_text?.trim();
+  if (!letter) return NextResponse.json({ error: "The draft came back empty. Please try again." }, { status: 502 });
+
+  return NextResponse.json({ draft: `${letter}\n\n${sourcesNote(intersection.id, record !== null)}` });
 }

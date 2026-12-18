@@ -527,7 +527,7 @@ export function LetterDrafter({ intersectionId }: { intersectionId: number }) {
       <div>
         <p className="leading-relaxed">
           Combines the official DataSF crash record for this location with the neighbor experiences
-          reported here, clearly labeled as two separate kinds of evidence. Nothing is sent
+          reported here, clearly labeled as two separate kinds of evidence. A short note at the end credits the sources and links back to this page. Nothing is sent
           automatically — you review, edit, and send it yourself.
         </p>
 

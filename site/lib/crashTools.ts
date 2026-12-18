@@ -205,6 +205,18 @@ function normKey(x: string | undefined): string | null {
   return Number.isNaN(n) ? null : String(n);
 }
 
+// Cached, and only the ID column: the full file is 5.7 MB of map geometry
+// that takes several seconds, and the 2022 network doesn't change.
+async function hinSegmentKeys() {
+  "use cache";
+  cacheLife("days");
+  const hinRows = (await fetchDataset("high_injury_network_2022", {
+    select: "cnn_sgmt_pkey",
+    limit: 50000,
+  })) as unknown as { cnn_sgmt_pkey: string }[];
+  return new Set(hinRows.map((r) => normKey(r.cnn_sgmt_pkey)).filter(Boolean));
+}
+
 export async function isOnHighInjuryNetwork(args: {
   neighborhood: string;
   start_date: string;
@@ -224,10 +236,7 @@ export async function isOnHighInjuryNetwork(args: {
     };
   }
 
-  const hinRows = (await fetchDataset("high_injury_network_2022", { limit: 50000 })) as unknown as {
-    cnn_sgmt_pkey: string;
-  }[];
-  const hinKeys = new Set(hinRows.map((r) => normKey(r.cnn_sgmt_pkey)).filter(Boolean));
+  const hinKeys = await hinSegmentKeys();
 
   let hasKeyCount = 0;
   let matchedCount = 0;
@@ -342,19 +351,69 @@ export async function searchIntersections(query: string): Promise<IntersectionSu
     .map(({ crashCount: _crashCount, ...s }) => s);
 }
 
+// Both street names must match, in either order. Null when the text isn't
+// two streets. Matching on one name is not enough: "VALENCIA ST" alone also
+// finds 16th & Valencia when the board is about 24th & Valencia.
+function exactIntersectionWhere(locationText: string): string | null {
+  const streets = locationText
+    .toUpperCase()
+    .split(/\s*(?:&|\/|,| AND )\s*/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (streets.length !== 2) return null;
+  const [a, b] = streets.map(escapeSoqlString);
+  return `((primary_rd='${a}' AND secondary_rd='${b}') OR (primary_rd='${b}' AND secondary_rd='${a}'))`;
+}
+
 // The exact corner for a board location. Looked up rather than read from the
-// stored lat/lon, which can be approximate. Null when the text isn't two
-// street names exactly as DataSF spells them.
+// stored lat/lon, which can be approximate.
 export async function findCorner(locationText: string): Promise<Corner | null> {
   "use cache";
   cacheLife("days");
-  const streets = locationText.toUpperCase().split(/\s*(?:&|\/|,| AND )\s*/).map((p) => p.trim()).filter(Boolean);
-  if (streets.length !== 2) return null;
-  const [a, b] = streets.map(escapeSoqlString);
+  const where = exactIntersectionWhere(locationText);
+  if (!where) return null;
   const rows = await fetchDataset("crashes_injury", {
-    where: `(primary_rd='${a}' AND secondary_rd='${b}') OR (primary_rd='${b}' AND secondary_rd='${a}')`,
+    where,
     select: "tb_latitude,tb_longitude,distance",
     limit: 1000,
   });
   return cornerOf(rows);
+}
+
+// Official pedestrian crash record for one exact intersection, for letters.
+// Not scoped by neighborhood: DataSF can file a boundary intersection under a
+// different neighborhood than the board does (Masonic & Geary is one), which
+// would silently undercount it. Null means DataSF has no crash of any kind
+// under this name, so a spelling mismatch can't be told apart from zero.
+export async function intersectionCrashRecord(args: {
+  location: string;
+  start_date: string;
+  end_date: string;
+}) {
+  const where = exactIntersectionWhere(args.location);
+  if (!where) return null;
+  const rows = (await fetchDataset("crashes_injury", {
+    where:
+      `${where} AND ${MODE_PREDICATES.pedestrian} ` +
+      `AND collision_date >= '${args.start_date}' AND collision_date <= '${args.end_date}T23:59:59'`,
+    limit: 5000,
+  })) as unknown as CrashRow[];
+
+  if (rows.length === 0) {
+    const known = await fetchDataset("crashes_injury", { where, select: "unique_id", limit: 1 });
+    if (known.length === 0) return null;
+  }
+
+  const by_severity: Record<string, number> = {};
+  for (const r of rows) by_severity[r.collision_severity] = (by_severity[r.collision_severity] ?? 0) + 1;
+
+  const hinKeys = rows.length > 0 ? await hinSegmentKeys() : new Set<string>();
+  const keys = rows.map((r) => normKey(r.cnn_sgmt_fkey));
+  return {
+    crash_count: rows.length,
+    by_severity,
+    on_2022_hin: keys.filter((k) => k && hinKeys.has(k)).length,
+    not_on_2022_hin: keys.filter((k) => k && !hinKeys.has(k)).length,
+    hin_unknown: keys.filter((k) => !k).length,
+  };
 }

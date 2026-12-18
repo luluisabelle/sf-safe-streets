@@ -31,13 +31,13 @@ export async function fetchDataset(
   if (params.where) url.searchParams.set("$where", params.where);
   if (params.select) url.searchParams.set("$select", params.select);
 
-  // Seen in production (not locally): intermittent 425 "Too Early" from
-  // Socrata's edge, most likely a connection-reuse quirk on Vercel's
-  // serverless fetch. A short retry absorbs it rather than surfacing a
-  // tool error the model then has to notice and retry on its own.
+  // Socrata's edge intermittently rejects valid requests: 425 "Too Early" in
+  // production, and 428 on roughly a third of requests in one local test.
+  // Retrying absorbs it rather than surfacing a tool error the model then
+  // has to notice and retry on its own.
   let lastError: Error | null = null;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    if (attempt > 0) await new Promise((r) => setTimeout(r, 300 * attempt));
+  for (let attempt = 0; attempt < 6; attempt++) {
+    if (attempt > 0) await new Promise((r) => setTimeout(r, 300 * attempt + Math.random() * 200));
     const resp = await fetch(url.toString(), { cache: "no-store" });
     if (resp.ok) return resp.json();
     lastError = new Error(`DataSF fetch failed: ${resp.status} ${resp.statusText}`);
