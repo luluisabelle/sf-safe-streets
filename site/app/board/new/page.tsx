@@ -122,8 +122,13 @@ export default function NewReportPage() {
             multiple
             accept="image/*,video/*"
             onChange={(e) => setFiles(e.target.files)}
-            className="text-sm"
+            className="rounded-md border border-black/10 bg-transparent px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-foreground file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-background dark:border-white/20"
           />
+          {files && files.length > 0 && (
+            <span className="text-xs opacity-60">
+              {files.length} file{files.length === 1 ? "" : "s"} selected
+            </span>
+          )}
         </label>
 
         <label className="flex flex-col gap-1 text-sm">
