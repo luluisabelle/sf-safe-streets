@@ -29,39 +29,71 @@ interface LocationCoords {
   lon: number;
 }
 
-// Pull every {location, lat, lon} a top_intersections call returned in this
-// message's tool log, so location names mentioned in the reply text can be
-// made hoverable -- without the model needing to do anything special.
-function coordsFromToolLog(toolLog: ToolLogEntry[] | undefined): Record<string, LocationCoords> {
-  const map: Record<string, LocationCoords> = {};
+type LocationAnnotation = { kind: "board"; intersectionId: number } | { kind: "hover"; lat: number; lon: number };
+
+// Builds one map of location-name (uppercase, matching how both tools
+// normalize location strings) -> how to annotate it, from every tool call
+// in this message's log. Board links take priority over hover previews
+// when both exist for the same intersection -- clicking through to the
+// actual reports is more useful than a static satellite thumbnail.
+// Deliberately NOT asking the model to write these links itself: tested
+// that directly, and a small/fast model reliably botches markdown link
+// syntax around a dynamic path (trailing punctuation, or not closing the
+// parenthesis at all) often enough that no amount of prompt wording fixed
+// it. Code builds the link; the model never touches the URL.
+function annotationsFromToolLog(toolLog: ToolLogEntry[] | undefined): Record<string, LocationAnnotation> {
+  const map: Record<string, LocationAnnotation> = {};
   for (const entry of toolLog ?? []) {
-    const result = entry.result as { locations?: { location: string; lat: number | null; lon: number | null }[] };
-    for (const loc of result?.locations ?? []) {
-      if (loc.lat != null && loc.lon != null) map[loc.location] = { lat: loc.lat, lon: loc.lon };
+    if (entry.name === "top_intersections") {
+      const result = entry.result as { locations?: { location: string; lat: number | null; lon: number | null }[] };
+      for (const loc of result?.locations ?? []) {
+        if (loc.lat != null && loc.lon != null) {
+          map[loc.location.toUpperCase()] ??= { kind: "hover", lat: loc.lat, lon: loc.lon };
+        }
+      }
+    } else if (entry.name === "get_community_reports") {
+      const result = entry.result as { matches?: { location_text: string; intersection_id: number }[] };
+      for (const m of result?.matches ?? []) {
+        map[m.location_text.toUpperCase()] = { kind: "board", intersectionId: m.intersection_id };
+      }
     }
   }
   return map;
 }
 
-// Rewrites known location-name substrings into markdown links with a
-// `#location:` fragment href, so ReactMarkdown parses them as links we can
-// then intercept and render as a hoverable satellite preview instead of an
-// actual <a>. Deliberately NOT a custom `location:` protocol -- react-markdown
-// sanitizes link URLs by default (defaultUrlTransform) and silently strips
-// any protocol outside http(s)/irc(s)/mailto/xmpp, which quietly broke this
-// the first time. A `#`-prefixed fragment has no protocol at all, so it
-// always passes through unmodified. Longest names first so one location
-// name that's a substring of another doesn't steal a partial match.
-function linkifyLocations(text: string, coords: Record<string, LocationCoords>): string {
-  const names = Object.keys(coords).sort((a, b) => b.length - a.length);
+// Rewrites known location-name substrings into markdown links -- either a
+// real /board/<id> link (clickable straight to the bulletin board) or a
+// `#location:` fragment href intercepted below to render a hoverable
+// satellite preview instead of an actual <a>. Deliberately NOT a custom
+// `location:` protocol for the hover case -- react-markdown sanitizes link
+// URLs by default (defaultUrlTransform) and silently strips any protocol
+// outside http(s)/irc(s)/mailto/xmpp, which quietly broke this the first
+// time. A `#`-prefixed fragment has no protocol at all, so it always
+// passes through unmodified. Case-insensitive match (the model doesn't
+// always echo a tool's exact-case location string back), longest names
+// first so one name that's a substring of another doesn't steal a partial
+// match.
+function linkifyLocations(text: string, annotations: Record<string, LocationAnnotation>): string {
+  const names = Object.keys(annotations).sort((a, b) => b.length - a.length);
   if (names.length === 0) return text;
 
-  const pattern = new RegExp(names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
-  return text.replace(pattern, (match) => `[${match}](#location:${encodeURIComponent(match)})`);
+  const escaped = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+  // Defense in depth: if the model tried to link a known name itself
+  // despite being told not to, unwrap it back to plain text first so the
+  // match below produces exactly one clean link instead of a nested one.
+  const unwrapped = text.replace(new RegExp(`\\[(${escaped})\\]\\([^)]*\\)`, "gi"), "$1");
+
+  const pattern = new RegExp(escaped, "gi");
+  return unwrapped.replace(pattern, (match) => {
+    const a = annotations[match.toUpperCase()];
+    if (!a) return match;
+    const href = a.kind === "board" ? `/board/${a.intersectionId}` : `#location:${encodeURIComponent(match)}`;
+    return `[${match}](${href})`;
+  });
 }
 
 function AssistantMessage({ text, toolLog }: { text: string; toolLog: ToolLogEntry[] | undefined }) {
-  const coords = coordsFromToolLog(toolLog);
+  const annotations = annotationsFromToolLog(toolLog);
   return (
     <div className="prose prose-neutral dark:prose-invert max-w-none">
       <ReactMarkdown
@@ -70,9 +102,9 @@ function AssistantMessage({ text, toolLog }: { text: string; toolLog: ToolLogEnt
           a: ({ href, children }) => {
             if (href?.startsWith("#location:")) {
               const name = decodeURIComponent(href.slice("#location:".length));
-              const c = coords[name];
-              return c ? (
-                <LocationHover name={name} lat={c.lat} lon={c.lon}>
+              const a = annotations[name.toUpperCase()];
+              return a?.kind === "hover" ? (
+                <LocationHover name={name} lat={a.lat} lon={a.lon}>
                   {children}
                 </LocationHover>
               ) : (
@@ -87,7 +119,7 @@ function AssistantMessage({ text, toolLog }: { text: string; toolLog: ToolLogEnt
           },
         }}
       >
-        {linkifyLocations(text, coords)}
+        {linkifyLocations(text, annotations)}
       </ReactMarkdown>
     </div>
   );

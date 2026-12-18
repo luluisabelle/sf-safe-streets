@@ -194,7 +194,10 @@ Rules:
   always label them separately (e.g. "Officially, DataSF recorded 6 crashes
   here. Separately, 3 neighbors have posted reports on the bulletin board,
   including 1 near-miss.") -- never add the two counts together or imply
-  they're the same kind of evidence.`;
+  they're the same kind of evidence. Just name the intersection naturally
+  in your prose (e.g. "16th St & Mission St") -- the app turns it into a
+  clickable link to its board page automatically, so don't write a
+  markdown link or URL for it yourself.`;
 }
 
 export interface ToolLogEntry {
