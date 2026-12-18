@@ -49,6 +49,11 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+
+  /* The accent outline disappears on the orange blocks */
+  .bg-bridge :focus-visible {
+    outline-color: #ffffff;
+  }
 }
 
 /* The shared vocabulary: flush-left type, square corners, ruled lines
@@ -108,6 +113,7 @@
   .field {
     @apply border-0 border-b border-foreground bg-wash px-3 py-2.5 text-base;
     border-radius: 0;
+    font-weight: 400;
   }
   .field::placeholder {
     color: color-mix(in srgb, var(--foreground) 62%, transparent);
@@ -124,6 +130,31 @@
     background-size: 0.32rem 0.32rem;
     background-repeat: no-repeat;
   }
+}
+
+/* Markdown (journal entries, chat replies). Outside the layers because the
+   typography plugin's own rules are utilities and would win otherwise. */
+.prose :where(h1, h2, h3, h4) {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.prose :where(code) {
+  background: var(--wash);
+  padding: 0.1em 0.3em;
+  font-weight: 400;
+  overflow-wrap: break-word;
+}
+.prose :where(code)::before,
+.prose :where(code)::after {
+  content: none;
+}
+.prose :where(pre) {
+  border-radius: 0;
+  background: var(--wash);
+  color: var(--foreground);
+}
+.prose :where(pre code) {
+  padding: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

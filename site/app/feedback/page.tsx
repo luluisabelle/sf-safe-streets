@@ -34,14 +34,14 @@ export default function FeedbackPage() {
     <div className="page">
       <h1 className="title">Send feedback</h1>
       <p className="mt-6 max-w-2xl text-lg leading-relaxed opacity-80">
-        Bug, confusing data, a feature idea, or just a thought on the project -- this goes
+        Bug, confusing data, a feature idea, or just a thought on the project — this goes
         straight to my inbox, nowhere else. Name and email are optional; leave them blank to send
         anonymously. If you do share an email, I can reply directly.
       </p>
 
       {sent ? (
         <p className="mt-10 max-w-2xl bg-wash p-6">
-          Thanks -- that&apos;s on its way.{" "}
+          Thanks — that&apos;s on its way.{" "}
           <button type="button" onClick={() => setSent(false)} className="underline">
             Send another
           </button>
@@ -55,6 +55,7 @@ export default function FeedbackPage() {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="What's on your mind?"
+            aria-label="Your feedback"
             className="field"
           />
           <label className="flex flex-col gap-2 text-sm font-medium">
@@ -75,7 +76,7 @@ export default function FeedbackPage() {
             />
           </label>
 
-          {error && <div className="text-sm text-red-600 dark:text-red-400">{error}</div>}
+          {error && <div role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</div>}
 
           <button
             type="submit"

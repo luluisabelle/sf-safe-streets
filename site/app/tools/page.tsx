@@ -24,14 +24,14 @@ export default function ToolsPage() {
               <p className="leading-relaxed opacity-80">{tool.description}</p>
               <div className="mt-3 overflow-x-auto bg-wash p-4 font-mono text-xs">
                 {Object.entries(tool.parameters.properties).map(([name, schema]) => (
-                  <div key={name} className="py-0.5">
-                    <span className="opacity-90">{name}</span>
+                  <div key={name} className="py-1 pl-4 -indent-4">
+                    <span className="font-medium">{name}</span>
                     {tool.parameters.required?.includes(name) ? (
-                      <span className="opacity-50"> (required)</span>
+                      <span className="text-foreground/70"> (required)</span>
                     ) : (
-                      <span className="opacity-50"> (optional)</span>
+                      <span className="text-foreground/70"> (optional)</span>
                     )}
-                    <span className="opacity-60">
+                    <span className="text-foreground/70">
                       {" "}
                       — {(schema as { description?: string }).description}
                     </span>
@@ -49,7 +49,7 @@ export default function ToolsPage() {
         <a href="/board" className="underline underline-offset-2">
           bulletin board
         </a>{" "}
-        instead of DataSF -- self-reported neighbor activity, kept strictly separate from official
+        instead of DataSF — self-reported neighbor activity, kept strictly separate from official
         crash counts in every answer. It's also the one tool here with no Python equivalent: it
         reads straight from the site&apos;s own Postgres database, which the Python research/eval
         side deliberately never touches (see the build journal).
@@ -59,7 +59,7 @@ export default function ToolsPage() {
         <h2 className="heading">Bulletin board API</h2>
         <div>
           <p className="max-w-2xl leading-relaxed opacity-80">
-            Not chat tools -- these are the plain REST routes the{" "}
+            Not chat tools — these are the plain REST routes the{" "}
             <a href="/board" className="underline underline-offset-2">
               bulletin board
             </a>{" "}
@@ -85,7 +85,7 @@ export default function ToolsPage() {
               <div className="font-medium">POST /api/intersections/[id]/letter</div>
               <p className="mt-1.5 max-w-2xl font-sans text-base opacity-80">
                 Drafts a letter reconciling official DataSF stats for that intersection with every
-                report and experience posted there -- the one place that reconciliation exists
+                report and experience posted there — the one place that reconciliation exists
                 today.
               </p>
             </div>
@@ -103,7 +103,7 @@ export default function ToolsPage() {
                 <a href="/feedback" className="underline underline-offset-2">
                   feedback page
                 </a>{" "}
-                as an email -- nothing is stored.
+                as an email — nothing is stored.
               </p>
             </div>
           </div>

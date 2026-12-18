@@ -145,7 +145,7 @@ export default async function IntersectionDetailPage({
                 alt={`Satellite view of ${streets.join(" and ")}`}
                 width={640}
                 height={640}
-                className="aspect-square w-full object-cover contrast-125 grayscale"
+                className="aspect-3/2 w-full object-cover contrast-125 grayscale md:aspect-square"
               />
               {/* The crop is centered on the intersection, so a centered ring marks it */}
               <span

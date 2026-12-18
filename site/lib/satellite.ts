@@ -9,7 +9,7 @@ export function satelliteUrl(lat: number, lon: number, size = 220) {
     bbox,
     bboxSR: "4326",
     size: `${size},${size}`,
-    format: "png",
+    format: "jpg",
     f: "image",
   });
   return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?${params}`;

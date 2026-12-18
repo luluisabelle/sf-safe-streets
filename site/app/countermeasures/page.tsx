@@ -101,7 +101,7 @@ export default function CountermeasuresPage() {
 
       <div className="rows mt-14 border-t-2 border-foreground pt-5">
         {ENTRIES.map((e) => (
-          <div key={e.pattern} className="grid gap-x-12 gap-y-4 md:grid-cols-[18rem_minmax(0,1fr)]">
+          <div key={e.pattern} className="grid gap-x-12 gap-y-4 md:grid-cols-[14rem_minmax(0,1fr)]">
             <div>
               <h2 className="text-xl leading-snug font-semibold tracking-tight">{e.pattern}</h2>
               <p className="mt-2 text-sm opacity-70">Seen as: {e.seenAs}</p>

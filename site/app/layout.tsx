@@ -29,18 +29,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <header className="border-b border-line">
-          <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-6 py-4 text-sm">
-            <a href="/" className="flex w-full items-center gap-2.5 text-base font-semibold tracking-tight md:mr-auto md:w-auto">
+          <nav className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-5 px-6 text-sm">
+            <a href="/" className="flex items-center gap-2.5 py-4 text-base font-semibold tracking-tight">
               <GoldenGateMark className="h-5 w-auto text-accent" />
               <Wordmark />
             </a>
             <NavLinks />
-            <a
-              href="https://github.com/luluisabelle/sf-safe-streets"
-              className="border-b-2 border-transparent py-0.5 hover:text-accent"
-            >
-              GitHub
-            </a>
           </nav>
         </header>
         <main className="flex-1">{children}</main>

@@ -16,7 +16,7 @@ const DATASETS = [
   {
     name: "Victims Involved in Traffic Crashes",
     url: "https://data.sfgov.org/d/nwes-mmgh",
-    role: "One row per injured/killed person. Has victim age, role, and injury severity -- not yet used by a tool (see the known gaps below).",
+    role: "One row per injured/killed person. Has victim age, role, and injury severity — not yet used by a tool (see the known gaps below).",
   },
   {
     name: "Traffic Crashes Resulting in Fatality",
@@ -38,15 +38,15 @@ const DATASETS = [
 const CAVEATS = [
   {
     title: "The High Injury Network only reflects severe/fatal injuries",
-    body: "It's derived from 2017-2022 severe and fatal crashes only. A street with many minor-injury crashes but no severe ones won't be on it -- and being on it isn't a prediction of future risk, it's a record of the past.",
+    body: "It's derived from 2017-2022 severe and fatal crashes only. A street with many minor-injury crashes but no severe ones won't be on it — and being on it isn't a prediction of future risk, it's a record of the past.",
   },
   {
     title: "Pedestrian involvement isn't one field",
-    body: "type_of_collision='Vehicle/Pedestrian' only catches crashes where that was the primary collision mechanic. A pedestrian hit during a vehicle-on-vehicle rear-end or broadside shows up instead via mviw='Pedestrian'. We found this the hard way -- our first pass undercounted pedestrian crashes in the Mission by about 30% before catching it. See the build journal entry for that day.",
+    body: "type_of_collision='Vehicle/Pedestrian' only catches crashes where that was the primary collision mechanic. A pedestrian hit during a vehicle-on-vehicle rear-end or broadside shows up instead via mviw='Pedestrian'. We found this the hard way — our first pass undercounted pedestrian crashes in the Mission by about 30% before catching it. See the build journal entry for that day.",
   },
   {
     title: "Roughly half of crashes can't be matched to the HIN",
-    body: 'The join between crash records and HIN segments relies on a shared CNN segment ID, which is simply missing on about half of crash records. Unmatched means unknown, not "not on the network" -- the tools are built to say so explicitly rather than guess.',
+    body: 'The join between crash records and HIN segments relies on a shared CNN segment ID, which is simply missing on about half of crash records. Unmatched means unknown, not "not on the network" — the tools are built to say so explicitly rather than guess.',
   },
   {
     title: "Near misses aren't in any official dataset",
@@ -63,7 +63,7 @@ export default function DataPage() {
         <a href="https://data.sfgov.org" className="underline underline-offset-2">
           DataSF
         </a>{" "}
-        via the Socrata API. No scraping, no proprietary data -- anyone can pull the same numbers
+        via the Socrata API. No scraping, no proprietary data — anyone can pull the same numbers
         from the same public links.
       </p>
 
@@ -88,7 +88,7 @@ export default function DataPage() {
         <h2 className="heading">What this data can't tell you</h2>
         <div>
           <p className="max-w-2xl leading-relaxed opacity-80">
-            Surfacing these matters more than hiding them -- a tool that quietly ignores its own
+            Surfacing these matters more than hiding them — a tool that quietly ignores its own
             data's limits produces confident-sounding wrong answers.
           </p>
           <div className="rows mt-8">

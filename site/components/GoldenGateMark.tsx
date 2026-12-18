@@ -1,49 +1,52 @@
-// A simplified Golden Gate Bridge silhouette in International Orange (the
-// bridge's actual paint color, #C0362C) -- two towers, a deck, and the
-// catenary main cables dipping between them and rising to the anchorages
-// outside. Kept geometric/minimal rather than photorealistic so it reads
-// well small (nav, favicon) and large (hero).
+// Two drawings of the Golden Gate Bridge, because one can't serve both sizes:
+// a solid silhouette on a pixel grid for the nav, and a finer elevation for
+// the home page poster. In both, the main cable hangs tower top to tower top.
 export function GoldenGateMark({ className }: { className?: string }) {
   return (
+    <svg viewBox="0 0 52 20" fill="none" className={className} aria-hidden="true">
+      <path d="M13 0h3v20h-3zM36 0h3v20h-3zM0 13h52v2H0z" fill="currentColor" />
+      <path
+        d="M0 12.5Q8.5 10.5 14.5 1Q26 21 37.5 1Q43.5 10.5 52 12.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+    </svg>
+  );
+}
+
+const TOWERS = [46, 154];
+const DECK = 46;
+
+// Height of the main cable at x: one parabola between the towers, and a
+// shallower one from each tower down to the deck. Matches the path below.
+function cableY(x: number) {
+  if (x > 46 && x < 154) return 43 - 39 * ((x - 100) / 50.5) ** 2;
+  const t = (x < 100 ? x : 200 - x) / 42.5;
+  return (1 - t) ** 2 * DECK + 2 * t * (1 - t) * 32 + t ** 2 * 4;
+}
+
+const SUSPENDERS = Array.from({ length: 33 }, (_, i) => 4 + i * 6).filter((x) => !TOWERS.includes(x));
+
+// The deck is drawn far past the viewBox so it can run off both sides of a
+// full-bleed block; the parent clips it.
+export function GoldenGatePoster({ className = "" }: { className?: string }) {
+  return (
     <svg
-      viewBox="0 0 200 90"
+      viewBox="0 0 200 64"
       fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
+      stroke="currentColor"
+      className={`overflow-visible ${className}`}
       role="img"
       aria-label="Golden Gate Bridge"
     >
-      {/* deck */}
-      <line x1="0" y1="62" x2="200" y2="62" stroke="currentColor" strokeWidth="3" />
-
-      {/* towers */}
-      {[55, 145].map((x) => (
-        <g key={x} stroke="currentColor" strokeWidth="3" strokeLinecap="round">
-          <line x1={x - 10} y1="62" x2={x - 10} y2="10" />
-          <line x1={x + 10} y1="62" x2={x + 10} y2="10" />
-          <line x1={x - 10} y1="22" x2={x + 10} y2="22" />
-          <line x1={x - 10} y1="40" x2={x + 10} y2="40" />
-          <line x1={x - 10} y1="10" x2={x + 10} y2="10" />
+      <path d={SUSPENDERS.map((x) => `M${x} ${cableY(x).toFixed(2)}V${DECK}`).join("")} strokeWidth="0.4" />
+      <path d="M0 46Q21.25 32 42.5 4M49.5 4Q100 82 150.5 4M157.5 4Q178.75 32 200 46" strokeWidth="1.3" />
+      <path d={`M-1000 ${DECK + 1}H1200`} strokeWidth="2" />
+      {TOWERS.map((x) => (
+        <g key={x} strokeWidth="2">
+          <path d={`M${x - 3.5} 3V64M${x + 3.5} 3V64`} />
+          <path d={[4, 13, 23, 34, 56].map((y) => `M${x - 3.5} ${y}h7`).join("")} />
         </g>
-      ))}
-
-      {/* main cables: dip between towers, rise to anchorages outside */}
-      <path
-        d="M 5 34 Q 55 8 100 34 Q 145 8 195 34"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M 5 50 Q 55 22 100 50 Q 145 22 195 50"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-
-      {/* suspender cables */}
-      {[20, 35, 70, 85, 115, 130, 165, 180].map((x) => (
-        <line key={x} x1={x} y1={x < 100 ? 34 + Math.abs(x - 55) * 0.3 : 34 + Math.abs(x - 145) * 0.3} x2={x} y2="62" stroke="currentColor" strokeWidth="1" opacity="0.6" />
       ))}
     </svg>
   );

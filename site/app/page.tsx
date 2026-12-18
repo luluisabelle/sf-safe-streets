@@ -1,24 +1,23 @@
 import Link from "next/link";
-import { GoldenGateMark } from "@/components/GoldenGateMark";
+import { GoldenGatePoster } from "@/components/GoldenGateMark";
 import { Wordmark } from "@/components/Wordmark";
 
 export default function Home() {
   return (
     <>
-      {/* Poster hero: the viewBox is cropped so the bridge deck sits on the block's bottom edge */}
+      {/* Poster hero: the wordmark is sized to fill the column exactly (it sets about
+          6.3em wide), and the bridge deck runs off both sides of the block */}
       <div className="overflow-hidden bg-bridge text-white">
-        <div className="mx-auto max-w-5xl px-6 pt-12 md:pt-16">
-          <h1 className="text-[clamp(2.75rem,11vw,7.5rem)] leading-none font-semibold tracking-[-0.045em]">
+        <div className="mx-auto max-w-5xl px-6 pt-8">
+          <h1 className="-ml-[0.03em] text-[min(9.7rem,calc((100vw-3rem)/6.29))] leading-none font-semibold tracking-[-0.045em] whitespace-nowrap">
             <Wordmark plain />
           </h1>
-          <div className="mt-8 aspect-[200/63] overflow-hidden">
-            <GoldenGateMark className="w-full" />
-          </div>
+          <GoldenGatePoster className="mt-6 w-full" />
         </div>
       </div>
 
       <div className="page">
-        <p className="max-w-3xl text-xl leading-relaxed">
+        <p className="max-w-4xl text-xl leading-snug font-medium tracking-tight md:text-2xl md:leading-snug">
           A tool for pedestrian-safety advocacy volunteers in San Francisco: find the most dangerous
           streets and intersections in any SF neighborhood, check them against the city&apos;s
           official High Injury Network, and draft a source-linked, data-backed message to a district
@@ -54,7 +53,7 @@ export default function Home() {
 
         <section className="section">
           <h2 className="heading">Design principles</h2>
-          <ul className="rows max-w-2xl leading-relaxed">
+          <ul className="rows leading-relaxed md:*:pr-8">
             <li>
               <strong>Claude reasons and writes; code does the math.</strong> Tools return computed
               results — the model never counts or aggregates rows itself.
@@ -97,37 +96,47 @@ export default function Home() {
 
         <section className="section">
           <h2 className="heading">Explore the project</h2>
-          <ul className="rows max-w-2xl leading-relaxed">
-            <li>
-              <Link href="/board" className="underline underline-offset-2">
+          <ul className="rows leading-relaxed md:*:pr-8">
+            <li className="grid gap-x-6 gap-y-1 sm:grid-cols-[10rem_minmax(0,1fr)]">
+              <Link href="/board" className="justify-self-start font-medium underline underline-offset-4 hover:text-accent">
                 Bulletin board
-              </Link>{" "}
-              — neighbors report dangerous intersections, add experiences, and draft letters that
-              reconcile official data with what&apos;s self-reported.
+              </Link>
+              <span>
+                Neighbors report dangerous intersections, add experiences, and draft letters that
+                reconcile official data with what&apos;s self-reported.
+              </span>
             </li>
-            <li>
-              <Link href="/data" className="underline underline-offset-2">
+            <li className="grid gap-x-6 gap-y-1 sm:grid-cols-[10rem_minmax(0,1fr)]">
+              <Link href="/data" className="justify-self-start font-medium underline underline-offset-4 hover:text-accent">
                 Data sources
-              </Link>{" "}
-              — every dataset used, what it&apos;s for, and its caveats.
+              </Link>
+              <span>
+                Every dataset used, what it&apos;s for, and its caveats.
+              </span>
             </li>
-            <li>
-              <Link href="/tools" className="underline underline-offset-2">
+            <li className="grid gap-x-6 gap-y-1 sm:grid-cols-[10rem_minmax(0,1fr)]">
+              <Link href="/tools" className="justify-self-start font-medium underline underline-offset-4 hover:text-accent">
                 Tools
-              </Link>{" "}
-              — the exact tool schema the chat model is given, rendered from source.
+              </Link>
+              <span>
+                The exact tool schema the chat model is given, rendered from source.
+              </span>
             </li>
-            <li>
-              <Link href="/countermeasures" className="underline underline-offset-2">
+            <li className="grid gap-x-6 gap-y-1 sm:grid-cols-[10rem_minmax(0,1fr)]">
+              <Link href="/countermeasures" className="justify-self-start font-medium underline underline-offset-4 hover:text-accent">
                 Countermeasures
-              </Link>{" "}
-              — standard pedestrian-safety treatments, sourced to FHWA, NACTO, and SFMTA.
+              </Link>
+              <span>
+                Standard pedestrian-safety treatments, sourced to FHWA, NACTO, and SFMTA.
+              </span>
             </li>
-            <li>
-              <Link href="/feedback" className="underline underline-offset-2">
+            <li className="grid gap-x-6 gap-y-1 sm:grid-cols-[10rem_minmax(0,1fr)]">
+              <Link href="/feedback" className="justify-self-start font-medium underline underline-offset-4 hover:text-accent">
                 Feedback
-              </Link>{" "}
-              — send a note straight to my inbox about anything on this site.
+              </Link>
+              <span>
+                Send a note straight to my inbox about anything on this site.
+              </span>
             </li>
           </ul>
         </section>

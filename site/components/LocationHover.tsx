@@ -63,9 +63,9 @@ export function LocationHover({
             alt={`Satellite view of ${name}`}
             width={220}
             height={220}
-            className="block"
+            className="block contrast-125 grayscale"
           />
-          <span className="mt-1 block text-center text-xs opacity-60">{name}</span>
+          <span className="mt-1.5 block text-xs opacity-70">{name}</span>
         </span>
       )}
     </span>

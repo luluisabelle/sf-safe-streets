@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { sql } from "@/lib/db";
 import { displayStreetName } from "@/lib/streetName";
@@ -49,51 +50,75 @@ export default async function BoardPage({
 
   return (
     <div className="page">
-      <div className="flex flex-wrap items-end justify-between gap-6">
-        <h1 className="title max-w-xl">Neighborhood bulletin board</h1>
-        <Link href="/board/new" className="btn">
-          Report a dangerous intersection
-        </Link>
-      </div>
-      <p className="mt-6 max-w-2xl text-lg leading-relaxed opacity-80">
-        This is where neighbors&apos; experiences live instead of getting lost in a long Facebook
-        thread. Each board below is scoped to one intersection, so everything reported about it
-        stays together. Everything here is self-reported — clearly separate from the official DataSF
-        crash data used elsewhere on this site, never conflated with it.
-      </p>
+      <header className="grid items-end gap-x-12 gap-y-8 md:grid-cols-[minmax(0,1fr)_17rem]">
+        <div>
+          <h1 className="title">Neighborhood bulletin board</h1>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed opacity-80">
+            This is where neighbors&apos; experiences live instead of getting lost in a long
+            Facebook thread. Each board below is scoped to one intersection, so everything reported
+            about it stays together.
+          </p>
+        </div>
+        <div className="text-sm leading-relaxed">
+          <p>
+            <strong className="font-semibold">Everything here is self-reported</strong> — clearly
+            separate from the official DataSF crash data used elsewhere on this site, never
+            conflated with it.
+          </p>
+          <Link href="/board/new" className="btn mt-5">
+            Report a dangerous intersection
+          </Link>
+        </div>
+      </header>
 
-      <form className="mt-10">
+      <form className="mt-12 flex" role="search">
         <input
           type="search"
           name="q"
           defaultValue={query}
+          aria-label="Search by intersection or neighborhood"
           placeholder="Search by intersection or neighborhood, e.g. Frederick & Stanyan"
-          className="field w-full"
+          className="field min-w-0 flex-1 text-ellipsis"
         />
+        <button type="submit" className="btn">
+          Search
+        </button>
       </form>
 
       <div className="rows mt-12 border-t-2 border-foreground pt-5">
         {intersections.length === 0 && query && (
-          <p className="opacity-60">
-            No boards match &quot;{query}&quot;.{" "}
-            <Link href="/board" className="underline">
+          <div>
+            <p className="heading wrap-anywhere">No boards match “{query}”.</p>
+            <Link
+              href="/board"
+              className="mt-3 inline-block underline underline-offset-4 hover:text-accent"
+            >
               Clear search
             </Link>
-          </p>
+          </div>
         )}
         {intersections.length === 0 && !query && (
-          <p className="opacity-60">No reports yet. Be the first to flag an intersection.</p>
+          <p className="heading">No reports yet. Be the first to flag an intersection.</p>
         )}
         {intersections.map((i) => (
           <Link
             key={i.id}
             href={`/board/${i.id}`}
-            className="group grid items-baseline gap-x-10 gap-y-2 md:grid-cols-[minmax(0,1fr)_11rem_11rem]"
+            className="group grid items-baseline gap-x-12 gap-y-3 md:grid-cols-[minmax(0,1fr)_17rem]"
           >
-            <div className="text-2xl leading-tight font-semibold tracking-tight group-hover:text-accent md:text-3xl">
-              {displayStreetName(i.location_text)}
+            <div>
+              <h2 className="text-2xl leading-tight font-semibold tracking-tight text-balance transition-colors group-hover:text-accent md:text-3xl lg:text-4xl">
+                {displayStreetName(i.location_text)
+                  .split(/\s+&\s+/)
+                  .map((street, n) => (
+                    <Fragment key={n}>
+                      {n > 0 && <span className="text-accent"> &amp; </span>}
+                      {street}
+                    </Fragment>
+                  ))}
+              </h2>
+              {i.neighborhood && <p className="mt-1.5">{i.neighborhood}</p>}
             </div>
-            <div className="text-sm">{i.neighborhood}</div>
             <div className="flex flex-wrap gap-x-4 text-sm opacity-70 md:flex-col">
               <span>
                 {i.report_count} report{i.report_count === 1 ? "" : "s"}

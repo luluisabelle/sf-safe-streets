@@ -172,7 +172,7 @@ export default function ChatPage() {
 
   return (
     <div className="page flex flex-col">
-      <h1 className="title">Ask about San Francisco street crashes</h1>
+      <h1 className="title">Ask about San&nbsp;Francisco street crashes</h1>
       <p className="mt-6 max-w-2xl text-lg leading-relaxed opacity-80">
         Covers any SF neighborhood, 2021 onward, for pedestrian, bicycle, or vehicle-vs-vehicle
         crashes. Every number in an answer comes from a real tool call against DataSF — shown
@@ -192,20 +192,6 @@ export default function ChatPage() {
         pages for how this works. Running on Gemini for now, not Claude (see the journal for why).
       </p>
 
-      {messages.length === 0 && (
-        <div className="rows mt-12 max-w-3xl border-y-2 border-foreground">
-          {SUGGESTIONS.map((s) => (
-            <button
-              key={s}
-              onClick={() => send(s)}
-              className="block w-full cursor-pointer !py-4 text-left text-lg leading-snug font-medium hover:text-accent"
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-      )}
-
       <div className="mt-8 flex max-w-3xl flex-col gap-8">
         {messages.map((m, i) => (
           <div key={i} className={m.role === "user" ? "border-t-2 border-foreground pt-4 text-xl font-medium" : ""}>
@@ -219,18 +205,18 @@ export default function ChatPage() {
               <div className="mt-1 whitespace-pre-wrap">{m.text}</div>
             )}
             {m.toolLog && m.toolLog.length > 0 && (
-              <details className="mt-2 text-sm opacity-70" open={loading && i === messages.length - 1}>
-                <summary className="cursor-pointer">
+              <details className="mt-4 text-sm" open={loading && i === messages.length - 1}>
+                <summary className="cursor-pointer text-foreground/70 hover:text-accent">
                   {m.toolLog.length} tool call{m.toolLog.length > 1 ? "s" : ""}
                 </summary>
                 <div className="mt-2 space-y-2 overflow-x-auto bg-wash p-4 font-mono text-xs">
                   {m.toolLog.map((t, j) => (
                     <div key={j}>
-                      <div className="opacity-80">
+                      <div>
                         {t.name}
                         {t.pending ? " (running…)" : `(${JSON.stringify(t.args)})`}
                       </div>
-                      {!t.pending && <div className="opacity-60">→ {JSON.stringify(t.result)}</div>}
+                      {!t.pending && <div className="mt-1 break-words text-foreground/70">→ {JSON.stringify(t.result)}</div>}
                     </div>
                   ))}
                 </div>
@@ -238,7 +224,7 @@ export default function ChatPage() {
             )}
           </div>
         ))}
-        {error && <div className="text-sm text-red-600 dark:text-red-400">{error}</div>}
+        {error && <div role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</div>}
       </div>
 
       <form
@@ -252,16 +238,31 @@ export default function ChatPage() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask a question…"
-          className="flex-1 field"
+          aria-label="Ask a question"
+          className="min-w-0 flex-1 field !py-4 !text-lg focus-visible:z-10"
         />
         <button
           type="submit"
           disabled={loading}
-          className="btn"
+          className="btn !px-8 !text-base"
         >
           Ask
         </button>
       </form>
+
+      {messages.length === 0 && (
+        <div className="rows mt-10 max-w-3xl border-b border-line">
+          {SUGGESTIONS.map((s) => (
+            <button
+              key={s}
+              onClick={() => send(s)}
+              className="block w-full cursor-pointer !py-4 text-left text-lg leading-snug font-medium hover:text-accent"
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

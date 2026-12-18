@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -16,12 +17,19 @@ export default async function JournalEntryPage({
 
   return (
     <article className="page">
-      <time className="text-sm tabular-nums opacity-70">{entry.date}</time>
-      <h1 className="title mt-3 max-w-4xl">{entry.title}</h1>
-      <div className="prose prose-neutral dark:prose-invert mt-12 max-w-2xl">
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>
-          {entry.content}
-        </ReactMarkdown>
+      <h1 className="title max-w-4xl">{entry.title}</h1>
+      <div className="section !mt-12">
+        <div className="flex justify-between gap-4 text-sm md:flex-col md:justify-start md:gap-1">
+          <time className="tabular-nums opacity-70">{entry.date}</time>
+          <Link href="/journal" className="underline underline-offset-2 hover:text-accent md:self-start">
+            All entries
+          </Link>
+        </div>
+        <div className="prose prose-neutral dark:prose-invert min-w-0 max-w-2xl [&>:first-child]:mt-0">
+          <ReactMarkdown remarkPlugins={[remarkGfm]}>
+            {entry.content}
+          </ReactMarkdown>
+        </div>
       </div>
     </article>
   );

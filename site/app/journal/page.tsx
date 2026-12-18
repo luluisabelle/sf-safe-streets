@@ -21,7 +21,7 @@ export default function JournalIndexPage() {
           <li key={entry.slug}>
             <Link
               href={`/journal/${entry.slug}`}
-              className="group grid gap-x-12 gap-y-1 md:grid-cols-[10rem_minmax(0,1fr)]"
+              className="group grid gap-x-12 gap-y-1 md:grid-cols-[14rem_minmax(0,1fr)]"
             >
               <time className="pt-1 text-sm tabular-nums opacity-70">{entry.date}</time>
               <div>
