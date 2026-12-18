@@ -95,7 +95,13 @@ All data from [DataSF](https://data.sfgov.org) (Socrata API):
   of the tools (`ground_truth.py`), the runner (`run_evals.py`), and dated
   result snapshots (`results/`) — run with `uv run python -m evals.run_evals`
 - `docs/` — the running build log (published to the site below)
-- `site/` — Next.js site documenting the project, deployed on Vercel
+- `site/` — Next.js site documenting the project, deployed on Vercel.
+  Includes a chat UI (`/chat`), data/tools/countermeasures reference pages,
+  and a neighborhood bulletin board (`/board`) backed by Neon Postgres +
+  Vercel Blob — neighbors post a dangerous intersection with evidence,
+  others add their own experiences, and a volunteer can draft a letter
+  that reconciles official DataSF stats with self-reported community
+  experiences without ever blending the two.
 
 **Note on the model:** the tool-use loop currently calls Google's Gemini API
 (free tier) rather than Claude. The design principles above — code does the
