@@ -4,7 +4,7 @@
 // Known tradeoff: two implementations to keep in sync. See the journal
 // entry for this day for the reasoning.
 
-import { fetchDataset } from "./datasf";
+import { escapeSoqlString, fetchDataset } from "./datasf";
 
 const SEVERITY_WEIGHT: Record<string, number> = {
   Fatal: 5,
@@ -227,4 +227,70 @@ export async function isOnHighInjuryNetwork(args: {
       "Confirmation is only possible for crashes with a CNN segment ID. " +
       "A crash with no segment ID is unknown, not 'not on the HIN' -- do not report it as off-network.",
   };
+}
+
+export interface IntersectionSuggestion {
+  location: string;
+  lat: number;
+  lon: number;
+  neighborhood: string | null;
+}
+
+// Powers the bulletin board's intersection autocomplete from our own
+// already-licensed DataSF data, instead of a third-party geocoder --
+// Nominatim's usage policy explicitly forbids client-side autocomplete
+// against its public API, so that path was never an option.
+export async function searchIntersections(query: string): Promise<IntersectionSuggestion[]> {
+  const trimmed = query.trim();
+  if (trimmed.length < 3) return [];
+
+  const escaped = escapeSoqlString(trimmed.toUpperCase());
+  const where = `upper(primary_rd) like '%${escaped}%' OR upper(secondary_rd) like '%${escaped}%'`;
+  const rows = (await fetchDataset("crashes_injury", {
+    where,
+    select: "primary_rd,secondary_rd,tb_latitude,tb_longitude,analysis_neighborhood",
+    limit: 300,
+  })) as unknown as {
+    primary_rd: string;
+    secondary_rd?: string;
+    tb_latitude?: string;
+    tb_longitude?: string;
+    analysis_neighborhood?: string;
+  }[];
+
+  const byLoc = new Map<
+    string,
+    { latSum: number; lonSum: number; coordCount: number; neighborhoodCounts: Map<string, number> }
+  >();
+
+  for (const r of rows) {
+    const loc = normalizeIntersection(r as CrashRow);
+    const entry = byLoc.get(loc) ?? { latSum: 0, lonSum: 0, coordCount: 0, neighborhoodCounts: new Map() };
+    const lat = parseFloat(r.tb_latitude ?? "");
+    const lon = parseFloat(r.tb_longitude ?? "");
+    if (!Number.isNaN(lat) && !Number.isNaN(lon)) {
+      entry.latSum += lat;
+      entry.lonSum += lon;
+      entry.coordCount += 1;
+    }
+    if (r.analysis_neighborhood) {
+      entry.neighborhoodCounts.set(r.analysis_neighborhood, (entry.neighborhoodCounts.get(r.analysis_neighborhood) ?? 0) + 1);
+    }
+    byLoc.set(loc, entry);
+  }
+
+  const suggestions: IntersectionSuggestion[] = [];
+  for (const [location, entry] of byLoc.entries()) {
+    if (entry.coordCount === 0) continue;
+    const mostCommonNeighborhood =
+      [...entry.neighborhoodCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+    suggestions.push({
+      location,
+      lat: Number((entry.latSum / entry.coordCount).toFixed(6)),
+      lon: Number((entry.lonSum / entry.coordCount).toFixed(6)),
+      neighborhood: mostCommonNeighborhood,
+    });
+  }
+
+  return suggestions.slice(0, 8);
 }

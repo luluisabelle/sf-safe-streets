@@ -10,14 +10,26 @@ const DATASETS = {
 
 type DatasetName = keyof typeof DATASETS;
 
+// SoQL ($where) interpolates strings the same way raw SQL does -- a value
+// isn't safe to embed just because it came from server code. Every existing
+// interpolated value is either hardcoded or validated against a fixed
+// allowlist (e.g. SF_NEIGHBORHOODS) before it reaches a query, so this
+// hasn't mattered yet. It will the moment free-text user input is
+// interpolated directly (e.g. an intersection search box), so the escape
+// helper exists before that lands, not after.
+export function escapeSoqlString(value: string): string {
+  return value.replace(/'/g, "''");
+}
+
 export async function fetchDataset(
   name: DatasetName,
-  params: { where?: string; limit?: number } = {}
+  params: { where?: string; limit?: number; select?: string } = {}
 ): Promise<Record<string, string>[]> {
   const resourceId = DATASETS[name];
   const url = new URL(`https://data.sfgov.org/resource/${resourceId}.json`);
   url.searchParams.set("$limit", String(params.limit ?? 50000));
   if (params.where) url.searchParams.set("$where", params.where);
+  if (params.select) url.searchParams.set("$select", params.select);
 
   // Seen in production (not locally): intermittent 425 "Too Early" from
   // Socrata's edge, most likely a connection-reuse quirk on Vercel's

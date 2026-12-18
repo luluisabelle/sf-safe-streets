@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { LocationHover } from "@/components/LocationHover";
 import { sql } from "@/lib/db";
 import { ExperiencesSection, LetterDrafter } from "./ReportDetailClient";
 
@@ -11,6 +12,8 @@ interface Report {
   title: string;
   location_text: string;
   neighborhood: string | null;
+  lat: number | null;
+  lon: number | null;
   story: string;
   author_name: string;
   created_at: string;
@@ -53,7 +56,13 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ i
     <div className="mx-auto max-w-2xl px-6 py-12">
       <h1 className="text-2xl font-semibold">{report.title}</h1>
       <div className="mt-1 text-sm opacity-60">
-        {report.location_text}
+        {report.lat != null && report.lon != null ? (
+          <LocationHover name={report.location_text} lat={report.lat} lon={report.lon}>
+            {report.location_text}
+          </LocationHover>
+        ) : (
+          report.location_text
+        )}
         {report.neighborhood ? ` · ${report.neighborhood}` : ""} · reported by {report.author_name}
       </div>
 

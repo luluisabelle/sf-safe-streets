@@ -3,13 +3,15 @@
 import { upload } from "@vercel/blob/client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { SF_NEIGHBORHOODS } from "@/lib/crashTools";
+import { IntersectionAutocomplete } from "@/components/IntersectionAutocomplete";
 
 export default function NewReportPage() {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [locationText, setLocationText] = useState("");
-  const [neighborhood, setNeighborhood] = useState("");
+  const [neighborhood, setNeighborhood] = useState<string | null>(null);
+  const [lat, setLat] = useState<number | null>(null);
+  const [lon, setLon] = useState<number | null>(null);
   const [story, setStory] = useState("");
   const [authorName, setAuthorName] = useState("");
   const [authorEmail, setAuthorEmail] = useState("");
@@ -38,7 +40,9 @@ export default function NewReportPage() {
         body: JSON.stringify({
           title,
           location_text: locationText,
-          neighborhood: neighborhood || null,
+          neighborhood,
+          lat,
+          lon,
           story,
           author_name: authorName,
           author_email: authorEmail || null,
@@ -78,29 +82,24 @@ export default function NewReportPage() {
 
         <label className="flex flex-col gap-1 text-sm">
           Intersection / street
-          <input
-            required
+          <IntersectionAutocomplete
             value={locationText}
-            onChange={(e) => setLocationText(e.target.value)}
-            placeholder="e.g. 16th St & Mission St"
-            className="rounded-md border border-black/10 bg-transparent px-3 py-2 dark:border-white/20"
+            onChange={(text) => {
+              setLocationText(text);
+              // Free-typing after picking a suggestion invalidates the
+              // auto-detected neighborhood/coordinates -- don't keep stale ones.
+              setNeighborhood(null);
+              setLat(null);
+              setLon(null);
+            }}
+            onSelect={(s) => {
+              setLocationText(s.location);
+              setNeighborhood(s.neighborhood);
+              setLat(s.lat);
+              setLon(s.lon);
+            }}
           />
-        </label>
-
-        <label className="flex flex-col gap-1 text-sm">
-          Neighborhood (optional, helps cross-reference official data)
-          <select
-            value={neighborhood}
-            onChange={(e) => setNeighborhood(e.target.value)}
-            className="rounded-md border border-black/10 bg-transparent px-3 py-2 dark:border-white/20"
-          >
-            <option value="">Not sure / skip</option>
-            {[...SF_NEIGHBORHOODS].sort().map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
+          {neighborhood && <span className="text-xs opacity-60">Neighborhood: {neighborhood}</span>}
         </label>
 
         <label className="flex flex-col gap-1 text-sm">
