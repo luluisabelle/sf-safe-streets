@@ -2,7 +2,7 @@ import { GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { isOnHighInjuryNetwork, topIntersections } from "@/lib/crashTools";
-import { incidentTypeLabel } from "@/lib/incidentTypes";
+import { contributingFactorLabel, outcomeLabel } from "@/lib/incidentTypes";
 
 // The Neon driver returns DATE columns as native Date objects, not plain
 // "YYYY-MM-DD" strings -- interpolating one directly into the prompt would
@@ -33,14 +33,15 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   if (!intersection) return NextResponse.json({ error: "Intersection not found" }, { status: 404 });
 
   const reports = (await db`
-    SELECT title, story, author_name, incident_type, near_miss, incident_date, created_at
+    SELECT title, story, author_name, outcome, contributing_factor, incident_date, created_at
     FROM reports WHERE intersection_id = ${id} ORDER BY created_at ASC
-  `) as unknown as { title: string; story: string; author_name: string; incident_type: string | null; near_miss: boolean; incident_date: string | null }[];
+  `) as unknown as { title: string; story: string; author_name: string; outcome: string; contributing_factor: string | null; incident_date: string | null }[];
   const experiences = (await db`
-    SELECT author_name, body, near_miss, incident_type, incident_date, created_at
+    SELECT author_name, body, outcome, contributing_factor, incident_date, created_at
     FROM experiences WHERE intersection_id = ${id} ORDER BY created_at ASC
-  `) as unknown as { author_name: string; body: string; near_miss: boolean; incident_type: string | null; incident_date: string | null }[];
-  const nearMissCount = reports.filter((r) => r.near_miss).length + experiences.filter((e) => e.near_miss).length;
+  `) as unknown as { author_name: string; body: string; outcome: string; contributing_factor: string | null; incident_date: string | null }[];
+  const nearMissCount =
+    reports.filter((r) => r.outcome === "near_miss").length + experiences.filter((e) => e.outcome === "near_miss").length;
 
   let officialContext = "No official neighborhood was specified for this intersection, so no DataSF cross-reference is available.";
   if (intersection.neighborhood) {
@@ -93,7 +94,7 @@ ${
   reports
     .map(
       (r) =>
-        `- "${r.title}" by ${r.author_name}${isoDate(r.incident_date) ? ` (${isoDate(r.incident_date)})` : ""} [${incidentTypeLabel(r.incident_type)}]: ${r.story}`
+        `- "${r.title}" by ${r.author_name}${isoDate(r.incident_date) ? ` (${isoDate(r.incident_date)})` : ""} [${outcomeLabel(r.outcome)}${r.contributing_factor ? `, ${contributingFactorLabel(r.contributing_factor)}` : ""}]: ${r.story}`
     )
     .join("\n") || "(none yet)"
 }
@@ -103,7 +104,7 @@ ${
   experiences
     .map(
       (e) =>
-        `- ${e.author_name}${isoDate(e.incident_date) ? ` (${isoDate(e.incident_date)})` : ""} [${incidentTypeLabel(e.incident_type)}]: ${e.body}`
+        `- ${e.author_name}${isoDate(e.incident_date) ? ` (${isoDate(e.incident_date)})` : ""} [${outcomeLabel(e.outcome)}${e.contributing_factor ? `, ${contributingFactorLabel(e.contributing_factor)}` : ""}]: ${e.body}`
     )
     .join("\n") || "(none yet)"
 }

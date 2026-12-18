@@ -27,9 +27,13 @@ async function main() {
     )
   `;
 
-  // incident_type/time_of_day are reporter-picked (see lib/incidentTypes.ts)
-  // -- never inferred by a model -- so the data view can sort/filter on
-  // them reliably.
+  // outcome/contributing_factor/time_of_day are reporter-picked (see
+  // lib/incidentTypes.ts) -- never inferred by a model -- so the data view
+  // can sort/filter on them reliably. outcome and contributing_factor are
+  // deliberately separate columns, not one flat enum: outcome is "what
+  // happened" (collision vs. near-miss), contributing_factor is an
+  // optional guess at "why" (speeding, blocked crosswalk, ...) -- a near-
+  // miss caused by speeding needs both, not a forced choice between them.
   await sql`
     CREATE TABLE reports (
       id SERIAL PRIMARY KEY,
@@ -38,8 +42,8 @@ async function main() {
       story TEXT NOT NULL,
       author_name TEXT NOT NULL,
       author_email TEXT,
-      incident_type TEXT,
-      near_miss BOOLEAN NOT NULL DEFAULT false,
+      outcome TEXT NOT NULL DEFAULT 'collision',
+      contributing_factor TEXT,
       incident_date DATE,
       time_of_day TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -62,8 +66,8 @@ async function main() {
       intersection_id INTEGER NOT NULL REFERENCES intersections(id) ON DELETE CASCADE,
       author_name TEXT NOT NULL,
       body TEXT NOT NULL,
-      near_miss BOOLEAN NOT NULL DEFAULT false,
-      incident_type TEXT,
+      outcome TEXT NOT NULL DEFAULT 'collision',
+      contributing_factor TEXT,
       incident_date DATE,
       time_of_day TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()

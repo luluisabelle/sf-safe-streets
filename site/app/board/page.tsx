@@ -27,7 +27,8 @@ async function getIntersections(query: string): Promise<IntersectionRow[]> {
       i.id, i.location_text, i.neighborhood, i.created_at,
       COUNT(DISTINCT r.id)::int AS report_count,
       COUNT(DISTINCT e.id)::int AS experience_count,
-      COUNT(DISTINCT e.id) FILTER (WHERE e.near_miss)::int AS near_miss_count,
+      (COUNT(DISTINCT r.id) FILTER (WHERE r.outcome = 'near_miss') +
+       COUNT(DISTINCT e.id) FILTER (WHERE e.outcome = 'near_miss'))::int AS near_miss_count,
       COUNT(DISTINCT m.id)::int AS media_count
     FROM intersections i
     LEFT JOIN reports r ON r.intersection_id = i.id

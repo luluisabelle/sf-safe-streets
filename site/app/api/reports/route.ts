@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { findOrCreateIntersection, sql } from "@/lib/db";
-import { INCIDENT_TYPES, TIME_OF_DAY } from "@/lib/incidentTypes";
+import { CONTRIBUTING_FACTORS, OUTCOMES, TIME_OF_DAY } from "@/lib/incidentTypes";
 import { checkRateLimit, clientIp } from "@/lib/rateLimit";
 
 export async function POST(request: Request) {
@@ -21,7 +21,8 @@ export async function POST(request: Request) {
     author_name,
     author_email,
     media,
-    incident_type,
+    outcome,
+    contributing_factor,
     incident_date,
     time_of_day,
   } = body;
@@ -32,8 +33,11 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
-  if (incident_type && !INCIDENT_TYPES.some((t) => t.value === incident_type)) {
-    return NextResponse.json({ error: "Invalid incident_type" }, { status: 400 });
+  if (outcome && !OUTCOMES.some((o) => o.value === outcome)) {
+    return NextResponse.json({ error: "Invalid outcome" }, { status: 400 });
+  }
+  if (contributing_factor && !CONTRIBUTING_FACTORS.some((f) => f.value === contributing_factor)) {
+    return NextResponse.json({ error: "Invalid contributing_factor" }, { status: 400 });
   }
   if (time_of_day && !TIME_OF_DAY.some((t) => t.value === time_of_day)) {
     return NextResponse.json({ error: "Invalid time_of_day" }, { status: 400 });
@@ -59,13 +63,13 @@ export async function POST(request: Request) {
   const [report] = (await db`
     INSERT INTO reports (
       intersection_id, title, story, author_name, author_email,
-      incident_type, near_miss, incident_date, time_of_day
+      outcome, contributing_factor, incident_date, time_of_day
     )
     VALUES (
       ${intersection.id}, ${title}, ${story}, ${author_name}, ${author_email ?? null},
-      ${incident_type ?? null}, ${incident_type === "near_miss"}, ${incident_date || null}, ${time_of_day || null}
+      ${outcome || "collision"}, ${contributing_factor || null}, ${incident_date || null}, ${time_of_day || null}
     )
-    RETURNING id, intersection_id, title, story, author_name, incident_type, near_miss, incident_date, time_of_day, created_at
+    RETURNING id, intersection_id, title, story, author_name, outcome, contributing_factor, incident_date, time_of_day, created_at
   `) as unknown as { id: number; intersection_id: number }[];
 
   const mediaItems: { url: string; media_type: string }[] = Array.isArray(media) ? media : [];
