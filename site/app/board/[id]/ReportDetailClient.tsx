@@ -260,6 +260,7 @@ function ExperienceForm({
   intersectionId: number;
   onAdded: (e: FeedEntry) => void;
 }) {
+  const [isAnonymous, setIsAnonymous] = useState(false);
   const [authorName, setAuthorName] = useState("");
   const [body, setBody] = useState("");
   const [incidentType, setIncidentType] = useState("");
@@ -277,7 +278,7 @@ function ExperienceForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          author_name: authorName,
+          author_name: isAnonymous ? "Anonymous" : authorName,
           body,
           incident_type: incidentType || null,
           incident_date: incidentDate || null,
@@ -300,6 +301,7 @@ function ExperienceForm({
         media: [],
       });
       setAuthorName("");
+      setIsAnonymous(false);
       setBody("");
       setIncidentType("");
       setIncidentDate("");
@@ -363,13 +365,19 @@ function ExperienceForm({
           </select>
         </label>
       </div>
-      <input
-        required
-        value={authorName}
-        onChange={(e) => setAuthorName(e.target.value)}
-        placeholder="Your name (shown publicly)"
-        className="rounded-md border border-black/10 bg-transparent px-3 py-2 text-sm dark:border-white/20"
-      />
+      <label className="flex items-center gap-2 text-sm opacity-80">
+        <input type="checkbox" checked={isAnonymous} onChange={(e) => setIsAnonymous(e.target.checked)} />
+        Post anonymously (don&apos;t share my name)
+      </label>
+      {!isAnonymous && (
+        <input
+          required={!isAnonymous}
+          value={authorName}
+          onChange={(e) => setAuthorName(e.target.value)}
+          placeholder="Your name (shown publicly)"
+          className="rounded-md border border-black/10 bg-transparent px-3 py-2 text-sm dark:border-white/20"
+        />
+      )}
       {error && <div className="text-sm text-red-600 dark:text-red-400">{error}</div>}
       <button
         type="submit"

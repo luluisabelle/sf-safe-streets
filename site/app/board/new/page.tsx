@@ -28,6 +28,7 @@ function NewReportForm() {
   const [incidentType, setIncidentType] = useState("");
   const [incidentDate, setIncidentDate] = useState("");
   const [timeOfDay, setTimeOfDay] = useState("");
+  const [isAnonymous, setIsAnonymous] = useState(false);
   const [authorName, setAuthorName] = useState("");
   const [authorEmail, setAuthorEmail] = useState("");
   const [files, setFiles] = useState<FileList | null>(null);
@@ -76,8 +77,8 @@ function NewReportForm() {
           incident_type: incidentType || null,
           incident_date: incidentDate || null,
           time_of_day: timeOfDay || null,
-          author_name: authorName,
-          author_email: authorEmail || null,
+          author_name: isAnonymous ? "Anonymous" : authorName,
+          author_email: isAnonymous ? null : authorEmail || null,
           media,
         }),
       });
@@ -95,9 +96,9 @@ function NewReportForm() {
     <div className="mx-auto max-w-2xl px-6 py-12">
       <h1 className="text-2xl font-semibold">Report a dangerous intersection</h1>
       <p className="mt-2 text-sm opacity-70">
-        Your name is shown publicly next to this report, since it&apos;s meant to carry real weight
-        with other neighbors and with the city. Photos and videos are visible to anyone who views
-        this report.
+        Your name, if you share it, is shown publicly next to this report, since it&apos;s meant
+        to carry real weight with other neighbors and with the city. You can also post
+        anonymously. Photos and videos are visible to anyone who views this report.
       </p>
 
       <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">
@@ -215,26 +216,35 @@ function NewReportForm() {
           )}
         </label>
 
-        <label className="flex flex-col gap-1 text-sm">
-          Your name (shown publicly)
-          <input
-            required
-            value={authorName}
-            onChange={(e) => setAuthorName(e.target.value)}
-            className="rounded-md border border-black/10 bg-transparent px-3 py-2 dark:border-white/20"
-          />
+        <label className="flex items-center gap-2 text-sm opacity-80">
+          <input type="checkbox" checked={isAnonymous} onChange={(e) => setIsAnonymous(e.target.checked)} />
+          Post anonymously (don&apos;t share my name or email)
         </label>
 
-        <label className="flex flex-col gap-1 text-sm">
-          Your email (optional, not shown publicly — only if a volunteer organizing a letter wants
-          to follow up with you)
-          <input
-            type="email"
-            value={authorEmail}
-            onChange={(e) => setAuthorEmail(e.target.value)}
-            className="rounded-md border border-black/10 bg-transparent px-3 py-2 dark:border-white/20"
-          />
-        </label>
+        {!isAnonymous && (
+          <>
+            <label className="flex flex-col gap-1 text-sm">
+              Your name (shown publicly)
+              <input
+                required={!isAnonymous}
+                value={authorName}
+                onChange={(e) => setAuthorName(e.target.value)}
+                className="rounded-md border border-black/10 bg-transparent px-3 py-2 dark:border-white/20"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1 text-sm">
+              Your email (optional, not shown publicly — only if a volunteer organizing a letter
+              wants to follow up with you)
+              <input
+                type="email"
+                value={authorEmail}
+                onChange={(e) => setAuthorEmail(e.target.value)}
+                className="rounded-md border border-black/10 bg-transparent px-3 py-2 dark:border-white/20"
+              />
+            </label>
+          </>
+        )}
 
         {error && <div className="text-sm text-red-600 dark:text-red-400">{error}</div>}
 
