@@ -25,38 +25,6 @@ export interface Intersection {
   created_at: string;
 }
 
-export interface Report {
-  id: number;
-  intersection_id: number;
-  title: string;
-  story: string;
-  author_name: string;
-  incident_type: string | null;
-  near_miss: boolean;
-  incident_date: string | null;
-  time_of_day: string | null;
-  created_at: string;
-}
-
-export interface ReportMedia {
-  id: number;
-  report_id: number;
-  url: string;
-  media_type: "photo" | "video";
-}
-
-export interface Experience {
-  id: number;
-  intersection_id: number;
-  author_name: string;
-  body: string;
-  near_miss: boolean;
-  incident_type: string | null;
-  incident_date: string | null;
-  time_of_day: string | null;
-  created_at: string;
-}
-
 // Normalizes a location string so "Frederick St & Stanyan St" and
 // "Stanyan St & Frederick St" (same place, different order) dedupe to the
 // same intersection row. Deliberately does NOT strip street-type suffixes
