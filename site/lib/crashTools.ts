@@ -4,6 +4,8 @@
 // Known tradeoff: two implementations to keep in sync. See the journal
 // entry for this day for the reasoning.
 
+import { cacheLife } from "next/cache";
+import { cornerOf, type Corner, type LocatedCrash } from "./corner";
 import { escapeSoqlString, fetchDataset } from "./datasf";
 
 const SEVERITY_WEIGHT: Record<string, number> = {
@@ -57,6 +59,7 @@ interface CrashRow {
   cnn_sgmt_fkey?: string;
   tb_latitude?: string;
   tb_longitude?: string;
+  distance?: string;
 }
 
 function normalizeIntersection(row: CrashRow): string {
@@ -133,39 +136,32 @@ export async function topIntersections(args: {
 
   const byLoc = new Map<
     string,
-    { crash_count: number; severity_score: number; latSum: number; lonSum: number; coordCount: number }
+    { crash_count: number; severity_score: number; rows: CrashRow[] }
   >();
   for (const r of rows) {
     const entry = byLoc.get(r.loc) ?? {
       crash_count: 0,
       severity_score: 0,
-      latSum: 0,
-      lonSum: 0,
-      coordCount: 0,
+      rows: [],
     };
     entry.crash_count += 1;
     entry.severity_score += r.sevWeight;
-    const lat = parseFloat(r.tb_latitude ?? "");
-    const lon = parseFloat(r.tb_longitude ?? "");
-    if (!Number.isNaN(lat) && !Number.isNaN(lon)) {
-      entry.latSum += lat;
-      entry.lonSum += lon;
-      entry.coordCount += 1;
-    }
+    entry.rows.push(r);
     byLoc.set(r.loc, entry);
   }
   const locations = [...byLoc.entries()]
     .sort((a, b) => b[1].severity_score - a[1].severity_score)
     .slice(0, n)
-    .map(([location, stats]) => ({
-      location,
-      crash_count: stats.crash_count,
-      severity_score: stats.severity_score,
-      // centroid of crash coordinates at this location -- a rough stand-in
-      // for the intersection's position, used only for map display.
-      lat: stats.coordCount > 0 ? Number((stats.latSum / stats.coordCount).toFixed(6)) : null,
-      lon: stats.coordCount > 0 ? Number((stats.lonSum / stats.coordCount).toFixed(6)) : null,
-    }));
+    .map(([location, stats]) => {
+      const corner = cornerOf(stats.rows); // used only for map display
+      return {
+        location,
+        crash_count: stats.crash_count,
+        severity_score: stats.severity_score,
+        lat: corner?.lat ?? null,
+        lon: corner?.lon ?? null,
+      };
+    });
 
   return {
     neighborhood: args.neighborhood,
@@ -293,33 +289,28 @@ export async function searchIntersections(query: string): Promise<IntersectionSu
   }
   const rows = (await fetchDataset("crashes_injury", {
     where,
-    select: "primary_rd,secondary_rd,tb_latitude,tb_longitude,analysis_neighborhood",
+    select: "primary_rd,secondary_rd,tb_latitude,tb_longitude,distance,analysis_neighborhood",
     limit: 1000,
   })) as unknown as {
     primary_rd: string;
     secondary_rd?: string;
     tb_latitude?: string;
     tb_longitude?: string;
+    distance?: string;
     analysis_neighborhood?: string;
   }[];
 
   const byLoc = new Map<
     string,
-    { crashCount: number; latSum: number; lonSum: number; coordCount: number; neighborhoodCounts: Map<string, number> }
+    { crashCount: number; rows: LocatedCrash[]; neighborhoodCounts: Map<string, number> }
   >();
 
   for (const r of rows) {
     const loc = normalizeIntersection(r as CrashRow);
     const entry =
-      byLoc.get(loc) ?? { crashCount: 0, latSum: 0, lonSum: 0, coordCount: 0, neighborhoodCounts: new Map() };
+      byLoc.get(loc) ?? { crashCount: 0, rows: [] as LocatedCrash[], neighborhoodCounts: new Map<string, number>() };
     entry.crashCount += 1;
-    const lat = parseFloat(r.tb_latitude ?? "");
-    const lon = parseFloat(r.tb_longitude ?? "");
-    if (!Number.isNaN(lat) && !Number.isNaN(lon)) {
-      entry.latSum += lat;
-      entry.lonSum += lon;
-      entry.coordCount += 1;
-    }
+    entry.rows.push(r);
     if (r.analysis_neighborhood) {
       entry.neighborhoodCounts.set(r.analysis_neighborhood, (entry.neighborhoodCounts.get(r.analysis_neighborhood) ?? 0) + 1);
     }
@@ -328,13 +319,14 @@ export async function searchIntersections(query: string): Promise<IntersectionSu
 
   const suggestions: (IntersectionSuggestion & { crashCount: number })[] = [];
   for (const [location, entry] of byLoc.entries()) {
-    if (entry.coordCount === 0) continue;
+    const corner = cornerOf(entry.rows);
+    if (!corner) continue;
     const mostCommonNeighborhood =
       [...entry.neighborhoodCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
     suggestions.push({
       location,
-      lat: Number((entry.latSum / entry.coordCount).toFixed(6)),
-      lon: Number((entry.lonSum / entry.coordCount).toFixed(6)),
+      lat: corner.lat,
+      lon: corner.lon,
       neighborhood: mostCommonNeighborhood,
       crashCount: entry.crashCount,
     });
@@ -348,4 +340,21 @@ export async function searchIntersections(query: string): Promise<IntersectionSu
     .sort((a, b) => b.crashCount - a.crashCount)
     .slice(0, 15)
     .map(({ crashCount: _crashCount, ...s }) => s);
+}
+
+// The exact corner for a board location. Looked up rather than read from the
+// stored lat/lon, which can be approximate. Null when the text isn't two
+// street names exactly as DataSF spells them.
+export async function findCorner(locationText: string): Promise<Corner | null> {
+  "use cache";
+  cacheLife("days");
+  const streets = locationText.toUpperCase().split(/\s*(?:&|\/|,| AND )\s*/).map((p) => p.trim()).filter(Boolean);
+  if (streets.length !== 2) return null;
+  const [a, b] = streets.map(escapeSoqlString);
+  const rows = await fetchDataset("crashes_injury", {
+    where: `(primary_rd='${a}' AND secondary_rd='${b}') OR (primary_rd='${b}' AND secondary_rd='${a}')`,
+    select: "tb_latitude,tb_longitude,distance",
+    limit: 1000,
+  });
+  return cornerOf(rows);
 }

@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { findCorner } from "@/lib/crashTools";
 import { sql } from "@/lib/db";
 import { satelliteUrl } from "@/lib/satellite";
 import { displayStreetName } from "@/lib/streetName";
@@ -78,6 +80,36 @@ async function getIntersectionDetail(id: string) {
   return { intersection, reports, media, experiences };
 }
 
+async function SatelliteView({ intersection, label }: { intersection: IntersectionRow; label: string }) {
+  const corner = await findCorner(intersection.location_text).catch(() => null);
+  const lat = corner?.lat ?? intersection.lat;
+  const lon = corner?.lon ?? intersection.lon;
+  if (lat == null || lon == null) return null;
+
+  return (
+    <figure>
+      <div className="relative bg-wash">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={satelliteUrl(lat, lon, 640)}
+          alt={`Satellite view of ${label}`}
+          width={640}
+          height={640}
+          className="aspect-3/2 w-full object-cover contrast-125 grayscale md:aspect-square"
+        />
+        {/* The crop is centered on the corner; only mark it when we know exactly where that is */}
+        {corner?.exact && (
+          <span
+            aria-hidden
+            className="absolute top-1/2 left-1/2 size-14 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-bridge"
+          />
+        )}
+      </div>
+      <figcaption className="mt-1.5 text-xs opacity-70">Imagery: Esri World Imagery</figcaption>
+    </figure>
+  );
+}
+
 export default async function IntersectionDetailPage({
   params,
 }: {
@@ -136,28 +168,9 @@ export default async function IntersectionDetailPage({
             ))}
           </h1>
         </div>
-        {intersection.lat != null && intersection.lon != null && (
-          <figure>
-            <div className="relative bg-wash">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={satelliteUrl(intersection.lat, intersection.lon, 640)}
-                alt={`Satellite view of ${streets.join(" and ")}`}
-                width={640}
-                height={640}
-                className="aspect-3/2 w-full object-cover contrast-125 grayscale md:aspect-square"
-              />
-              {/* The crop is centered on the intersection, so a centered ring marks it */}
-              <span
-                aria-hidden
-                className="absolute top-1/2 left-1/2 size-14 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-bridge"
-              />
-            </div>
-            <figcaption className="mt-1.5 text-xs opacity-70">
-              Imagery: Esri World Imagery
-            </figcaption>
-          </figure>
-        )}
+        <Suspense fallback={<div className="aspect-3/2 w-full bg-wash md:aspect-square" />}>
+          <SatelliteView intersection={intersection} label={streets.join(" and ")} />
+        </Suspense>
       </header>
 
       <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t-2 border-foreground pt-5">
