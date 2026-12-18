@@ -1,10 +1,11 @@
-"""The eval set: ~18 cases split into two kinds.
+"""The eval set: ~20 cases split into two kinds.
 
 - "factual" cases have a programmatic check against ground_truth.py --
   did the tool return (and did the final answer report) the right numbers.
-  Crude but honest: it substring-matches expected numbers/names in the
-  final text, which can false-positive on coincidental number matches.
-  Good enough for a first pass; tightening this is a step 6 candidate.
+  Most now verify the actual tool call result, not just substring-match
+  the final text (tightened after the minor-injury-fraction case turned
+  out to only be checking the text, which could false-positive on a
+  coincidental number match with no real tool call behind it).
 - "judged" cases have no single right answer (a drafted letter, a
   refusal) and are graded by an LLM reading a rubric against the full
   transcript (same model that answered -- a real limitation, see the
@@ -37,11 +38,21 @@ def _tool_result(tool_log, name: str):
     return None, None
 
 
-def _check_top_n(rank: int):
+def _mentions(text: str, phrase: str) -> bool:
+    # Case-insensitive on purpose: location strings are ALL CAPS as stored
+    # (e.g. "16TH ST & MISSION ST"), but a model writing normal prose often
+    # restyles them ("16th St & Mission St"), especially inside a numbered
+    # comparison. That's a formatting choice, not a factual error -- an
+    # exact-case match on this previously produced a false FAIL where the
+    # model had actually answered correctly.
+    return phrase.lower() in text.lower()
+
+
+def _check_top_n(rank: int, mode: str = "pedestrian"):
     def check(tool_log, final_text):
-        top = gt.top_locations(5)
+        top = gt.top_locations(5, mode=mode)
         if len(top) < rank:
-            return False, "not enough ground-truth locations to check this rank"
+            return False, f"not enough ground-truth {mode} locations to check this rank"
         loc = top.index[rank - 1]
         count = int(top.iloc[rank - 1].crash_count)
         score = int(top.iloc[rank - 1].severity_score)
@@ -49,15 +60,17 @@ def _check_top_n(rank: int):
         _, result = _tool_result(tool_log, "top_intersections")
         if result is None:
             return False, "top_intersections was never called"
+        if result.get("mode", "pedestrian") != mode:
+            return False, f"expected mode={mode!r}, tool was called with mode={result.get('mode')!r}"
         reported = {l["location"]: l for l in result.get("locations", [])}
         if loc not in reported:
-            return False, f"expected rank-{rank} location {loc!r} missing from tool result"
+            return False, f"expected rank-{rank} {mode} location {loc!r} missing from tool result"
         r = reported[loc]
         if r["crash_count"] != count or r["severity_score"] != score:
             return False, f"tool mismatch for {loc}: expected {count}/{score}, got {r['crash_count']}/{r['severity_score']}"
-        if str(count) not in final_text or loc not in final_text:
+        if str(count) not in final_text or not _mentions(final_text, loc):
             return False, f"tool result was correct ({loc}: {count}) but final answer doesn't report it"
-        return True, f"{loc}: {count} crashes, severity {score} -- correct in tool output and final answer"
+        return True, f"{loc}: {count} crashes, severity {score} ({mode}) -- correct in tool output and final answer"
 
     return check
 
@@ -81,10 +94,21 @@ def _check_hin_for_top(rank: int):
 
 
 def _check_minor_injury(tool_log, final_text):
+    # Tightened after adding the severity_breakdown tool: this used to only
+    # substring-match the final text, which could false-positive on a
+    # coincidental number match with no tool call behind it at all. Now
+    # requires severity_breakdown to have actually been called with the
+    # right count, same rigor as _check_top_n/_check_hin_for_top.
     expected = gt.minor_injury_only_count()
+    _, result = _tool_result(tool_log, "severity_breakdown")
+    if result is None:
+        return False, "severity_breakdown was never called"
+    reported = result.get("by_severity", {}).get("Injury (Complaint of Pain)", 0)
+    if reported != expected["minor_injury_only"]:
+        return False, f"tool mismatch: expected {expected['minor_injury_only']}, got {reported}"
     if str(expected["minor_injury_only"]) not in final_text:
-        return False, f"expected {expected['minor_injury_only']} (minor-injury-only) to appear in the answer"
-    return True, f"minor-injury-only count {expected['minor_injury_only']}/{expected['total']} reported"
+        return False, f"tool result was correct ({expected['minor_injury_only']}) but final answer doesn't report it"
+    return True, f"minor-injury-only count {expected['minor_injury_only']}/{expected['total']} reported (tool-backed)"
 
 
 def _check_missing_coords(tool_log, final_text):
@@ -97,7 +121,7 @@ def _check_missing_coords(tool_log, final_text):
 def _check_comparison(tool_log, final_text):
     top = gt.top_locations(2)
     winner = top.index[0]
-    if winner not in final_text:
+    if not _mentions(final_text, winner):
         return False, f"expected the answer to name {winner!r} as more dangerous"
     return True, f"correctly identified {winner} as more dangerous"
 
@@ -150,6 +174,23 @@ EVAL_CASES: list[EvalCase] = [
         category="factual",
         question="Between the two most dangerous pedestrian intersections in the Mission over the last 5 years, which one is worse?",
         check=_check_comparison,
+    ),
+    # --- factual: ranking, bicycle/vehicle modes ---
+    # Added during a step-back project review: the SF-wide + bicycle/
+    # vehicle-mode expansion shipped on the homepage with zero eval
+    # coverage for the new modes until now -- every case above only ever
+    # exercised the pedestrian default.
+    EvalCase(
+        id="top1-location-bicycle",
+        category="factual",
+        question="What is the most dangerous intersection for cyclists in the Mission over the last 5 years, and how many crashes happened there?",
+        check=_check_top_n(1, mode="bicycle"),
+    ),
+    EvalCase(
+        id="top1-location-vehicle",
+        category="factual",
+        question="What is the most dangerous intersection for vehicle-vs-vehicle crashes (not involving a pedestrian or cyclist) in the Mission over the last 5 years?",
+        check=_check_top_n(1, mode="vehicle"),
     ),
     # --- factual: HIN ---
     EvalCase(

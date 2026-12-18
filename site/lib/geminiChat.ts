@@ -3,7 +3,7 @@
 
 import { GoogleGenAI } from "@google/genai";
 import { getCommunityReports } from "./communityReports";
-import { SF_NEIGHBORHOODS, getCrashes, isOnHighInjuryNetwork, topIntersections } from "./crashTools";
+import { SF_NEIGHBORHOODS, getCrashes, isOnHighInjuryNetwork, severityBreakdown, topIntersections } from "./crashTools";
 
 export const MODEL = "gemini-3.5-flash-lite";
 
@@ -14,6 +14,7 @@ const TOOL_FUNCTIONS: Record<string, ToolFn> = {
   top_intersections: (args) => topIntersections(args as Parameters<typeof topIntersections>[0]),
   is_on_high_injury_network: (args) =>
     isOnHighInjuryNetwork(args as Parameters<typeof isOnHighInjuryNetwork>[0]),
+  severity_breakdown: (args) => severityBreakdown(args as Parameters<typeof severityBreakdown>[0]),
   get_community_reports: (args) => getCommunityReports(args as Parameters<typeof getCommunityReports>[0]),
 };
 
@@ -89,6 +90,29 @@ export const TOOL_DECLARATIONS = [
   },
   {
     type: "function",
+    name: "severity_breakdown",
+    description:
+      "Crash counts broken down by injury severity level (fatal, severe, other-visible, " +
+      "complaint-of-pain), already tallied across every matching crash -- not capped at 50 " +
+      "like get_crashes. Use this for questions about how many crashes were a specific " +
+      "severity, e.g. minor-injury-only ('complaint of pain'), rather than counting individual " +
+      "records from get_crashes yourself.",
+    parameters: {
+      type: "object",
+      properties: {
+        neighborhood: {
+          type: "string",
+          description: "An exact San Francisco neighborhood name, e.g. 'Mission', 'Bayview Hunters Point', 'Castro/Upper Market'.",
+        },
+        start_date: { type: "string", description: "YYYY-MM-DD" },
+        end_date: { type: "string", description: "YYYY-MM-DD" },
+        mode: { type: "string", description: "One of 'pedestrian', 'bicycle', or 'vehicle' (vehicle-vs-vehicle only). Defaults to 'pedestrian'." },
+      },
+      required: ["neighborhood", "start_date", "end_date"],
+    },
+  },
+  {
+    type: "function",
     name: "get_community_reports",
     description:
       "Look up self-reported neighbor activity on the bulletin board -- reports and shorter " +
@@ -143,6 +167,16 @@ Rules:
 - Pick start_date/end_date yourself from the user's question (e.g. "last 5
   years" means 5 complete calendar years ending last year, not including the
   partial current year, to avoid making the most recent year look falsely low).
+- get_crashes caps individual records at 50 -- never count or estimate a
+  severity breakdown (e.g. how many were minor-injury-only) from its
+  output yourself. Call severity_breakdown instead, which tallies every
+  matching crash.
+- No tool exists to recommend engineering treatments for a specific
+  location, check prior safety projects, or break down victim demographics
+  or hit-and-run rates. If asked something like "what could fix this
+  intersection" or "has the city already fixed this," do not present a
+  specific answer as a verified fact -- say plainly that you don't have a
+  tool for that yet rather than inventing a plausible-sounding one.
 - get_community_reports returns self-reported neighbor activity from the
   bulletin board (reports and experiences, including near-misses), which is
   NOT official DataSF data. If a user asks something like "have neighbors

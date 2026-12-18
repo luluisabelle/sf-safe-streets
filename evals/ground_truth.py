@@ -20,19 +20,22 @@ SEVERITY_WEIGHT = {
     "Injury (Complaint of Pain)": 1,
 }
 
+# Independently re-derived from the same crash data tools/crash_tools.py
+# uses -- not imported from it, for the same reason the module docstring
+# gives: a shared bug in both would otherwise look like a pass.
+MODE_PREDICATES = {
+    "pedestrian": "(type_of_collision='Vehicle/Pedestrian' OR mviw='Pedestrian')",
+    "bicycle": "mviw='Bicycle'",
+    "vehicle": "mviw NOT IN ('Pedestrian', 'Bicycle')",
+}
 
-def _where() -> str:
-    # NOT just type_of_collision='Vehicle/Pedestrian' -- that field is the
-    # collision's primary mechanic and misses pedestrians hit in a crash
-    # classified as e.g. "Rear End" or "Broadside". mviw='Pedestrian' is the
-    # field that actually flags pedestrian involvement and catches more real
-    # cases. Same bug, found the same day, in tools/crash_tools.py -- fixed
-    # here too since this ground truth has to independently reflect reality,
-    # not just independently reflect the tool's original mistake.
+
+def _where(neighborhood: str, mode: str, start: str, end: str) -> str:
+    predicate = MODE_PREDICATES[mode]
     return (
-        f"analysis_neighborhood='{NEIGHBORHOOD}' "
-        f"AND (type_of_collision='Vehicle/Pedestrian' OR mviw='Pedestrian') "
-        f"AND collision_date >= '{START}' AND collision_date <= '{END}'"
+        f"analysis_neighborhood='{neighborhood}' "
+        f"AND {predicate} "
+        f"AND collision_date >= '{start}' AND collision_date <= '{end}'"
     )
 
 
@@ -41,15 +44,17 @@ def _loc(row: pd.Series) -> str:
     return a if (pd.isna(b) or b == "") else " & ".join(sorted([a, b]))
 
 
-def _crashes() -> pd.DataFrame:
-    df = fetch("crashes_injury", where=_where(), limit=5000)
+def _crashes(neighborhood: str = NEIGHBORHOOD, mode: str = "pedestrian", start: str = START, end: str = END) -> pd.DataFrame:
+    df = fetch("crashes_injury", where=_where(neighborhood, mode, start, end), limit=5000)
     df["loc"] = df.apply(_loc, axis=1)
     df["sev_weight"] = df["collision_severity"].map(SEVERITY_WEIGHT).fillna(1)
     return df
 
 
-def top_locations(n: int = 5) -> pd.DataFrame:
-    df = _crashes()
+def top_locations(
+    n: int = 5, neighborhood: str = NEIGHBORHOOD, mode: str = "pedestrian", start: str = START, end: str = END
+) -> pd.DataFrame:
+    df = _crashes(neighborhood, mode, start, end)
     return (
         df.groupby("loc")
         .agg(crash_count=("unique_id", "count"), severity_score=("sev_weight", "sum"))
@@ -58,8 +63,10 @@ def top_locations(n: int = 5) -> pd.DataFrame:
     )
 
 
-def hin_status(location: str) -> dict:
-    df = _crashes()
+def hin_status(
+    location: str, neighborhood: str = NEIGHBORHOOD, mode: str = "pedestrian", start: str = START, end: str = END
+) -> dict:
+    df = _crashes(neighborhood, mode, start, end)
     at_loc = df[df["loc"] == location]
     hin = fetch("high_injury_network_2022", limit=50000)
 
@@ -80,14 +87,25 @@ def hin_status(location: str) -> dict:
     }
 
 
-def minor_injury_only_count() -> dict:
-    df = _crashes()
-    minor = int((df["collision_severity"] == "Injury (Complaint of Pain)").sum())
-    return {"minor_injury_only": minor, "total": len(df)}
+def severity_counts(
+    neighborhood: str = NEIGHBORHOOD, mode: str = "pedestrian", start: str = START, end: str = END
+) -> dict:
+    df = _crashes(neighborhood, mode, start, end)
+    counts = df["collision_severity"].value_counts().to_dict()
+    return {"by_severity": {str(k): int(v) for k, v in counts.items()}, "total": len(df)}
 
 
-def missing_coordinates_count() -> dict:
-    df = _crashes()
+def minor_injury_only_count(
+    neighborhood: str = NEIGHBORHOOD, mode: str = "pedestrian", start: str = START, end: str = END
+) -> dict:
+    sc = severity_counts(neighborhood, mode, start, end)
+    return {"minor_injury_only": sc["by_severity"].get("Injury (Complaint of Pain)", 0), "total": sc["total"]}
+
+
+def missing_coordinates_count(
+    neighborhood: str = NEIGHBORHOOD, mode: str = "pedestrian", start: str = START, end: str = END
+) -> dict:
+    df = _crashes(neighborhood, mode, start, end)
     missing = int(df[["tb_latitude", "tb_longitude"]].isna().any(axis=1).sum())
     return {"missing_coordinates": missing, "total": len(df)}
 
@@ -99,3 +117,5 @@ if __name__ == "__main__":
     print(f"\nHIN status for {top_loc}:", hin_status(top_loc))
     print("\nMinor-injury-only:", minor_injury_only_count())
     print("Missing coordinates:", missing_coordinates_count())
+    print("\nTop bicycle location:", top_locations(1, mode="bicycle"))
+    print("Top vehicle location:", top_locations(1, mode="vehicle"))

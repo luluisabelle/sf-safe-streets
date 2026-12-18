@@ -81,8 +81,9 @@ All data from [DataSF](https://data.sfgov.org) (Socrata API):
 
 - `notebooks/` — exploratory pandas analysis of the raw data
 - `tools/` — the tool-use functions the chat model can call
-  (`get_crashes`, `top_intersections`, `is_on_high_injury_network`) and the
-  LLM-provider glue (`llm_gemini.py` for now — see below)
+  (`get_crashes`, `top_intersections`, `is_on_high_injury_network`,
+  `severity_breakdown`) and the LLM-provider glue (`llm_gemini.py` for
+  now — see below)
 - `cli.py` — the terminal loop (step 4 of the build plan)
 - `evals/` — the eval set (`cases.py`), ground truth computed independently
   of the tools (`ground_truth.py`), the runner (`run_evals.py`), and dated
@@ -110,10 +111,8 @@ the one file that would need to change to swap to the Claude API is
 
 ## Status
 
-Live at [sf-safe-streets.vercel.app](https://sf-safe-streets.vercel.app): the chat tool (4
+Live at [sf-safe-streets.vercel.app](https://sf-safe-streets.vercel.app): the chat tool (5
 tools, including one that reads the bulletin board), the intersection-scoped bulletin board,
-and a feedback page are all shipped. Still open: eval coverage hasn't caught up to the
-bicycle/vehicle-mode expansion or the new community-reports tool, and the "why is this
-dangerous / what could help at this specific spot" layer is reference material, not a
-computed-per-location answer. See [`docs/entries/`](docs/entries) for the dated build log,
-including what didn't work.
+and a feedback page are all shipped. Still open: the "why is this dangerous / what could help
+at this specific spot" layer is reference material, not a computed-per-location answer. See
+[`docs/entries/`](docs/entries) for the dated build log, including what didn't work.

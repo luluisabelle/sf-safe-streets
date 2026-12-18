@@ -177,6 +177,32 @@ export async function topIntersections(args: {
   };
 }
 
+// get_crashes caps individual records at 50, so a model asked e.g. "how
+// many were minor-injury-only" can't just count the records it was handed
+// once the real total exceeds that cap. This tallies every matching
+// crash, already aggregated.
+export async function severityBreakdown(args: {
+  neighborhood: string;
+  start_date: string;
+  end_date: string;
+  mode?: string;
+}) {
+  const mode = args.mode ?? "pedestrian";
+  const rows = await scopedCrashes(args.neighborhood, mode, args.start_date, args.end_date);
+  const bySeverity: Record<string, number> = {};
+  for (const r of rows) {
+    bySeverity[r.collision_severity] = (bySeverity[r.collision_severity] ?? 0) + 1;
+  }
+  return {
+    neighborhood: args.neighborhood,
+    mode,
+    start_date: args.start_date,
+    end_date: args.end_date,
+    total_count: rows.length,
+    by_severity: bySeverity,
+  };
+}
+
 function normKey(x: string | undefined): string | null {
   if (!x) return null;
   const n = parseInt(x, 10);

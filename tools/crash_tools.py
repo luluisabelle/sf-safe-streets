@@ -157,6 +157,28 @@ def top_intersections(
     }
 
 
+def severity_breakdown(neighborhood: str, start_date: str, end_date: str, mode: str = "pedestrian") -> dict:
+    """Crash counts broken down by injury severity level.
+
+    get_crashes caps individual records at 50, so a model asked e.g. "how
+    many were minor-injury-only" can't just count the records it was
+    handed once the real total exceeds that cap -- it would be guessing
+    from a sample. This tallies every matching crash, already aggregated,
+    so that kind of question has a real, tool-backed answer instead of an
+    invented one or a forced refusal.
+    """
+    df = _scoped_crashes(neighborhood, mode, start_date, end_date)
+    counts = df["collision_severity"].value_counts()
+    return {
+        "neighborhood": neighborhood,
+        "mode": mode,
+        "start_date": start_date,
+        "end_date": end_date,
+        "total_count": len(df),
+        "by_severity": {str(k): int(v) for k, v in counts.items()},
+    }
+
+
 def is_on_high_injury_network(
     neighborhood: str, start_date: str, end_date: str, location: str, mode: str = "pedestrian"
 ) -> dict:
