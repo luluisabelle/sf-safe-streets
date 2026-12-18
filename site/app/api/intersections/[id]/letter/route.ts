@@ -2,7 +2,6 @@ import { GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { intersectionCrashRecord } from "@/lib/crashTools";
-import { incidentTypeLabel } from "@/lib/incidentTypes";
 
 // The Neon driver returns DATE columns as native Date objects, not plain
 // "YYYY-MM-DD" strings -- interpolating one directly into the prompt would
@@ -10,6 +9,12 @@ import { incidentTypeLabel } from "@/lib/incidentTypes";
 function isoDate(value: string | Date | null): string | null {
   if (value == null) return null;
   return value instanceof Date ? value.toISOString().slice(0, 10) : value;
+}
+
+// "near_miss" + "failure_to_yield" -> "near miss, failure to yield"
+function categoryText(row: { outcome: string | null; contributing_factor: string | null }): string {
+  const parts = [row.outcome, row.contributing_factor].filter((v): v is string => Boolean(v));
+  return parts.map((v) => v.replaceAll("_", " ")).join(", ") || "not specified";
 }
 
 const SITE_URL = "https://sf-safe-streets.vercel.app";
@@ -49,15 +54,15 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   if (!intersection) return NextResponse.json({ error: "Intersection not found" }, { status: 404 });
 
   const reports = (await db`
-    SELECT title, story, author_name, incident_type, near_miss, incident_date, created_at
+    SELECT title, story, author_name, outcome, contributing_factor, incident_date, created_at
     FROM reports WHERE intersection_id = ${id} ORDER BY created_at ASC
-  `) as unknown as { title: string; story: string; author_name: string; incident_type: string | null; near_miss: boolean; incident_date: string | null }[];
+  `) as unknown as { title: string; story: string; author_name: string; outcome: string | null; contributing_factor: string | null; incident_date: string | null }[];
   const experiences = (await db`
-    SELECT author_name, body, near_miss, incident_type, incident_date, created_at
+    SELECT author_name, body, outcome, contributing_factor, incident_date, created_at
     FROM experiences WHERE intersection_id = ${id} ORDER BY created_at ASC
-  `) as unknown as { author_name: string; body: string; near_miss: boolean; incident_type: string | null; incident_date: string | null }[];
-  const reportNearMisses = reports.filter((r) => r.near_miss).length;
-  const experienceNearMisses = experiences.filter((e) => e.near_miss).length;
+  `) as unknown as { author_name: string; body: string; outcome: string | null; contributing_factor: string | null; incident_date: string | null }[];
+  const reportNearMisses = reports.filter((r) => r.outcome === "near_miss").length;
+  const experienceNearMisses = experiences.filter((e) => e.outcome === "near_miss").length;
 
   // The last five full calendar years
   const lastYear = new Date().getUTCFullYear() - 1;
@@ -128,7 +133,7 @@ ${
   reports
     .map(
       (r) =>
-        `- "${r.title}" by ${r.author_name}${isoDate(r.incident_date) ? ` (${isoDate(r.incident_date)})` : ""} [${incidentTypeLabel(r.incident_type)}]: ${r.story}`
+        `- "${r.title}" by ${r.author_name}${isoDate(r.incident_date) ? ` (${isoDate(r.incident_date)})` : ""} [${categoryText(r)}]: ${r.story}`
     )
     .join("\n") || "(none yet)"
 }
@@ -138,7 +143,7 @@ ${
   experiences
     .map(
       (e) =>
-        `- ${e.author_name}${isoDate(e.incident_date) ? ` (${isoDate(e.incident_date)})` : ""} [${incidentTypeLabel(e.incident_type)}]: ${e.body}`
+        `- ${e.author_name}${isoDate(e.incident_date) ? ` (${isoDate(e.incident_date)})` : ""} [${categoryText(e)}]: ${e.body}`
     )
     .join("\n") || "(none yet)"
 }
