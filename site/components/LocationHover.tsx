@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 // Esri's World Imagery service is public and keyless -- no account/API key
 // setup needed, which is why it's the "satellite for now" option. The
@@ -19,6 +19,11 @@ function satelliteUrl(lat: number, lon: number, size = 220) {
   return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?${params}`;
 }
 
+// Matches the rendered popup box (220px image + padding + border) so the
+// viewport-clamping math below has a size to clamp against.
+const POPUP_WIDTH = 236;
+const POPUP_HEIGHT = 260;
+
 export function LocationHover({
   name,
   lat,
@@ -31,18 +36,43 @@ export function LocationHover({
   children: React.ReactNode;
 }) {
   const [hovered, setHovered] = useState(false);
+  const [style, setStyle] = useState<React.CSSProperties>({});
+  const triggerRef = useRef<HTMLSpanElement>(null);
 
   if (lat == null || lon == null) return <>{children}</>;
 
+  // Centering the popup on the trigger (e.g. the page's own <h1>, which can
+  // sit right at the left edge of a narrow content column) pushes it past
+  // the edge of the viewport. Measuring the trigger's position on hover and
+  // clamping to the viewport keeps the whole popup on-screen instead.
+  function handleEnter() {
+    const rect = triggerRef.current?.getBoundingClientRect();
+    if (rect) {
+      const margin = 8;
+      const left = Math.max(
+        margin,
+        Math.min(rect.left + rect.width / 2 - POPUP_WIDTH / 2, window.innerWidth - POPUP_WIDTH - margin)
+      );
+      const showAbove = rect.top > POPUP_HEIGHT + margin;
+      const top = showAbove ? rect.top - POPUP_HEIGHT - margin : rect.bottom + margin;
+      setStyle({ position: "fixed", left, top, width: POPUP_WIDTH });
+    }
+    setHovered(true);
+  }
+
   return (
     <span
-      className="relative underline decoration-dotted underline-offset-4 cursor-help"
-      onMouseEnter={() => setHovered(true)}
+      ref={triggerRef}
+      className="underline decoration-dotted underline-offset-4 cursor-help"
+      onMouseEnter={handleEnter}
       onMouseLeave={() => setHovered(false)}
     >
       {children}
       {hovered && (
-        <span className="absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 rounded-md border border-black/10 bg-background p-1 shadow-lg dark:border-white/20">
+        <span
+          style={style}
+          className="z-10 rounded-md border border-black/10 bg-background p-1 shadow-lg dark:border-white/20"
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={satelliteUrl(lat, lon)}
