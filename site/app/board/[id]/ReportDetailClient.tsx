@@ -4,9 +4,11 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
-  INCIDENT_TYPES,
+  CONTRIBUTING_FACTORS,
+  OUTCOMES,
   TIME_OF_DAY,
-  incidentTypeLabel,
+  contributingFactorLabel,
+  outcomeLabel,
   timeOfDayLabel,
 } from "@/lib/incidentTypes";
 
@@ -22,8 +24,8 @@ export interface FeedEntry {
   author_name: string;
   title: string | null;
   text: string;
-  incident_type: string | null;
-  near_miss: boolean;
+  outcome: string;
+  contributing_factor: string | null;
   incident_date: string | null;
   time_of_day: string | null;
   created_at: string;
@@ -44,13 +46,13 @@ function displayDate(isoDate: string): string {
 }
 
 function EntryMeta({ entry }: { entry: FeedEntry }) {
+  const isNearMiss = entry.outcome === "near_miss";
   return (
     <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-sm md:flex-col">
-      {entry.incident_type && (
-        <span className={`font-semibold ${entry.near_miss ? "text-accent" : ""}`}>
-          {incidentTypeLabel(entry.incident_type)}
-        </span>
-      )}
+      <span className={`font-semibold ${isNearMiss ? "text-accent" : ""}`}>
+        {outcomeLabel(entry.outcome)}
+        {entry.contributing_factor && ` · ${contributingFactorLabel(entry.contributing_factor)}`}
+      </span>
       <span>
         {displayDate(entryDate(entry))}
         {entry.time_of_day && `, ${timeOfDayLabel(entry.time_of_day).toLowerCase()}`}
@@ -145,35 +147,35 @@ function BulletinView({ entries }: { entries: FeedEntry[] }) {
   );
 }
 
-type SortKey = "date" | "type" | "time_of_day" | "near_miss" | "author";
+type SortKey = "date" | "outcome" | "factor" | "time_of_day" | "author";
 
 function DataView({ entries }: { entries: FeedEntry[] }) {
-  const [typeFilter, setTypeFilter] = useState("all");
+  const [outcomeFilter, setOutcomeFilter] = useState("all");
+  const [factorFilter, setFactorFilter] = useState("all");
   const [timeFilter, setTimeFilter] = useState("all");
-  const [nearMissOnly, setNearMissOnly] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey>("date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [expanded, setExpanded] = useState<string | null>(null);
 
   const rows = useMemo(() => {
     let filtered = entries;
-    if (typeFilter !== "all") filtered = filtered.filter((e) => e.incident_type === typeFilter);
+    if (outcomeFilter !== "all") filtered = filtered.filter((e) => e.outcome === outcomeFilter);
+    if (factorFilter !== "all") filtered = filtered.filter((e) => e.contributing_factor === factorFilter);
     if (timeFilter !== "all") filtered = filtered.filter((e) => e.time_of_day === timeFilter);
-    if (nearMissOnly) filtered = filtered.filter((e) => e.near_miss);
 
     const sorted = [...filtered].sort((a, b) => {
       let cmp = 0;
       if (sortKey === "date") cmp = entryDate(a).localeCompare(entryDate(b));
-      else if (sortKey === "type")
-        cmp = incidentTypeLabel(a.incident_type).localeCompare(incidentTypeLabel(b.incident_type));
+      else if (sortKey === "outcome") cmp = outcomeLabel(a.outcome).localeCompare(outcomeLabel(b.outcome));
+      else if (sortKey === "factor")
+        cmp = contributingFactorLabel(a.contributing_factor).localeCompare(contributingFactorLabel(b.contributing_factor));
       else if (sortKey === "time_of_day")
         cmp = timeOfDayLabel(a.time_of_day).localeCompare(timeOfDayLabel(b.time_of_day));
-      else if (sortKey === "near_miss") cmp = Number(a.near_miss) - Number(b.near_miss);
       else if (sortKey === "author") cmp = a.author_name.localeCompare(b.author_name);
       return sortDir === "asc" ? cmp : -cmp;
     });
     return sorted;
-  }, [entries, typeFilter, timeFilter, nearMissOnly, sortKey, sortDir]);
+  }, [entries, outcomeFilter, factorFilter, timeFilter, sortKey, sortDir]);
 
   function toggleSort(key: SortKey) {
     if (sortKey === key) {
@@ -187,9 +189,9 @@ function DataView({ entries }: { entries: FeedEntry[] }) {
   // Phones show the first three columns; the rest moves into the expanded row
   const headers: { key: SortKey; label: string; wide?: boolean }[] = [
     { key: "date", label: "Date" },
-    { key: "type", label: "Type" },
+    { key: "outcome", label: "Outcome" },
+    { key: "factor", label: "Factor", wide: true },
     { key: "time_of_day", label: "Time of day" },
-    { key: "near_miss", label: "Near-miss", wide: true },
     { key: "author", label: "Reported by", wide: true },
   ];
 
@@ -197,15 +199,28 @@ function DataView({ entries }: { entries: FeedEntry[] }) {
     <div className="mt-8">
       <div className="grid grid-cols-2 items-center gap-3 text-sm sm:flex">
         <select
-          aria-label="Filter by type"
-          value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value)}
-          className="field col-span-2"
+          aria-label="Filter by outcome"
+          value={outcomeFilter}
+          onChange={(e) => setOutcomeFilter(e.target.value)}
+          className="field"
         >
-          <option value="all">All types</option>
-          {INCIDENT_TYPES.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.label}
+          <option value="all">Collision or near-miss</option>
+          {OUTCOMES.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Filter by contributing factor"
+          value={factorFilter}
+          onChange={(e) => setFactorFilter(e.target.value)}
+          className="field"
+        >
+          <option value="all">Any contributing factor</option>
+          {CONTRIBUTING_FACTORS.map((f) => (
+            <option key={f.value} value={f.value}>
+              {f.label}
             </option>
           ))}
         </select>
@@ -213,7 +228,7 @@ function DataView({ entries }: { entries: FeedEntry[] }) {
           aria-label="Filter by time of day"
           value={timeFilter}
           onChange={(e) => setTimeFilter(e.target.value)}
-          className="field"
+          className="field col-span-2 sm:col-span-1"
         >
           <option value="all">Any time of day</option>
           {TIME_OF_DAY.map((t) => (
@@ -222,14 +237,6 @@ function DataView({ entries }: { entries: FeedEntry[] }) {
             </option>
           ))}
         </select>
-        <label className="flex cursor-pointer items-center gap-2 py-2.5 sm:ml-3">
-          <input
-            type="checkbox"
-            checked={nearMissOnly}
-            onChange={(e) => setNearMissOnly(e.target.checked)}
-          />
-          Near-miss only
-        </label>
       </div>
 
       <div className="mt-6 overflow-x-auto">
@@ -290,13 +297,17 @@ function DataView({ entries }: { entries: FeedEntry[] }) {
                       {displayDate(entryDate(entry))}
                     </button>
                   </td>
-                  <td className="py-3 pr-4 max-sm:w-full sm:pr-6">
-                    {incidentTypeLabel(entry.incident_type)}
+                  <td
+                    className={`py-3 pr-4 max-sm:w-full sm:pr-6 ${
+                      entry.outcome === "near_miss" ? "font-semibold text-accent" : ""
+                    }`}
+                  >
+                    {outcomeLabel(entry.outcome)}
                   </td>
+                  <td className="py-3 pr-6 max-sm:hidden">{contributingFactorLabel(entry.contributing_factor)}</td>
                   <td className="py-3 pr-4 whitespace-nowrap sm:pr-6">
                     {timeOfDayLabel(entry.time_of_day)}
                   </td>
-                  <td className="py-3 pr-6 max-sm:hidden">{entry.near_miss ? "Yes" : "No"}</td>
                   <td className="py-3 pr-6 max-sm:hidden">{entry.author_name}</td>
                 </tr>
                 {expanded === entry.id && (
@@ -306,7 +317,7 @@ function DataView({ entries }: { entries: FeedEntry[] }) {
                         {entry.title && <div className="font-semibold">{entry.title}</div>}
                         <p className="whitespace-pre-wrap">{entry.text}</p>
                         <p className="mt-2 text-sm opacity-70 sm:hidden">
-                          Reported by {entry.author_name} · Near-miss: {entry.near_miss ? "yes" : "no"}
+                          Reported by {entry.author_name} · {contributingFactorLabel(entry.contributing_factor)}
                         </p>
                       </div>
                     </td>
@@ -331,7 +342,8 @@ function ExperienceForm({
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [authorName, setAuthorName] = useState("");
   const [body, setBody] = useState("");
-  const [incidentType, setIncidentType] = useState("");
+  const [outcome, setOutcome] = useState<string>("collision");
+  const [contributingFactor, setContributingFactor] = useState("");
   const [incidentDate, setIncidentDate] = useState("");
   const [timeOfDay, setTimeOfDay] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -348,7 +360,8 @@ function ExperienceForm({
         body: JSON.stringify({
           author_name: isAnonymous ? "Anonymous" : authorName,
           body,
-          incident_type: incidentType || null,
+          outcome,
+          contributing_factor: contributingFactor || null,
           incident_date: incidentDate || null,
           time_of_day: timeOfDay || null,
         }),
@@ -361,8 +374,8 @@ function ExperienceForm({
         author_name: data.experience.author_name,
         title: null,
         text: data.experience.body,
-        incident_type: data.experience.incident_type,
-        near_miss: data.experience.near_miss,
+        outcome: data.experience.outcome,
+        contributing_factor: data.experience.contributing_factor,
         incident_date: data.experience.incident_date,
         time_of_day: data.experience.time_of_day,
         created_at: data.experience.created_at,
@@ -371,7 +384,8 @@ function ExperienceForm({
       setAuthorName("");
       setIsAnonymous(false);
       setBody("");
-      setIncidentType("");
+      setOutcome("collision");
+      setContributingFactor("");
       setIncidentDate("");
       setTimeOfDay("");
     } catch (err) {
@@ -394,18 +408,32 @@ function ExperienceForm({
           placeholder="What did you see or experience here?"
           className="field"
         />
-        <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-[1.6fr_1fr_1fr]">
-          <label className="col-span-2 flex min-w-0 flex-col gap-2 text-sm font-medium sm:col-span-1">
-            Type
+        <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-4">
+          <label className="flex min-w-0 flex-col gap-2 text-sm font-medium">
+            What happened
             <select
-              value={incidentType}
-              onChange={(e) => setIncidentType(e.target.value)}
+              value={outcome}
+              onChange={(e) => setOutcome(e.target.value)}
+              className="field w-full"
+            >
+              {OUTCOMES.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex min-w-0 flex-col gap-2 text-sm font-medium">
+            Contributing factor
+            <select
+              value={contributingFactor}
+              onChange={(e) => setContributingFactor(e.target.value)}
               className="field w-full"
             >
               <option value="">Not specified</option>
-              {INCIDENT_TYPES.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
+              {CONTRIBUTING_FACTORS.map((f) => (
+                <option key={f.value} value={f.value}>
+                  {f.label}
                 </option>
               ))}
             </select>

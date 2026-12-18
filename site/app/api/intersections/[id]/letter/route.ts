@@ -2,6 +2,7 @@ import { GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { intersectionCrashRecord } from "@/lib/crashTools";
+import { contributingFactorLabel, outcomeLabel } from "@/lib/incidentTypes";
 
 // The Neon driver returns DATE columns as native Date objects, not plain
 // "YYYY-MM-DD" strings -- interpolating one directly into the prompt would
@@ -11,10 +12,9 @@ function isoDate(value: string | Date | null): string | null {
   return value instanceof Date ? value.toISOString().slice(0, 10) : value;
 }
 
-// "near_miss" + "failure_to_yield" -> "near miss, failure to yield"
 function categoryText(row: { outcome: string | null; contributing_factor: string | null }): string {
-  const parts = [row.outcome, row.contributing_factor].filter((v): v is string => Boolean(v));
-  return parts.map((v) => v.replaceAll("_", " ")).join(", ") || "not specified";
+  const factor = row.contributing_factor ? `, ${contributingFactorLabel(row.contributing_factor)}` : "";
+  return outcomeLabel(row.outcome) + factor;
 }
 
 const SITE_URL = "https://sf-safe-streets.vercel.app";

@@ -23,8 +23,8 @@ interface ReportRow {
   title: string;
   story: string;
   author_name: string;
-  incident_type: string | null;
-  near_miss: boolean;
+  outcome: string;
+  contributing_factor: string | null;
   incident_date: string | null;
   time_of_day: string | null;
   created_at: string;
@@ -39,8 +39,8 @@ interface ExperienceRow {
   id: number;
   author_name: string;
   body: string;
-  near_miss: boolean;
-  incident_type: string | null;
+  outcome: string;
+  contributing_factor: string | null;
   incident_date: string | null;
   time_of_day: string | null;
   created_at: string;
@@ -63,7 +63,7 @@ async function getIntersectionDetail(id: string) {
   if (!intersection) return null;
 
   const reports = (await db`
-    SELECT id, title, story, author_name, incident_type, near_miss, incident_date, time_of_day, created_at
+    SELECT id, title, story, author_name, outcome, contributing_factor, incident_date, time_of_day, created_at
     FROM reports WHERE intersection_id = ${id} ORDER BY created_at DESC
   `) as unknown as ReportRow[];
   const reportIds = reports.map((r) => r.id);
@@ -73,7 +73,7 @@ async function getIntersectionDetail(id: string) {
       `) as unknown as Media[])
     : [];
   const experiences = (await db`
-    SELECT id, author_name, body, near_miss, incident_type, incident_date, time_of_day, created_at
+    SELECT id, author_name, body, outcome, contributing_factor, incident_date, time_of_day, created_at
     FROM experiences WHERE intersection_id = ${id} ORDER BY created_at DESC
   `) as unknown as ExperienceRow[];
 
@@ -132,8 +132,8 @@ export default async function IntersectionDetailPage({
       author_name: r.author_name,
       title: r.title,
       text: r.story,
-      incident_type: r.incident_type,
-      near_miss: r.near_miss,
+      outcome: r.outcome,
+      contributing_factor: r.contributing_factor,
       incident_date: iso(r.incident_date),
       time_of_day: r.time_of_day,
       created_at: iso(r.created_at)!,
@@ -145,8 +145,8 @@ export default async function IntersectionDetailPage({
       author_name: e.author_name,
       title: null,
       text: e.body,
-      incident_type: e.incident_type,
-      near_miss: e.near_miss,
+      outcome: e.outcome,
+      contributing_factor: e.contributing_factor,
       incident_date: iso(e.incident_date),
       time_of_day: e.time_of_day,
       created_at: iso(e.created_at)!,

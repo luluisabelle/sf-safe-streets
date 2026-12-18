@@ -4,7 +4,7 @@ import { upload } from "@vercel/blob/client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { IntersectionAutocomplete } from "@/components/IntersectionAutocomplete";
-import { INCIDENT_TYPES, TIME_OF_DAY } from "@/lib/incidentTypes";
+import { CONTRIBUTING_FACTORS, OUTCOMES, TIME_OF_DAY } from "@/lib/incidentTypes";
 import { displayStreetName } from "@/lib/streetName";
 
 interface LockedIntersection {
@@ -26,7 +26,8 @@ function NewReportForm() {
   const [lat, setLat] = useState<number | null>(null);
   const [lon, setLon] = useState<number | null>(null);
   const [story, setStory] = useState("");
-  const [incidentType, setIncidentType] = useState("");
+  const [outcome, setOutcome] = useState("collision");
+  const [contributingFactor, setContributingFactor] = useState("");
   const [incidentDate, setIncidentDate] = useState("");
   const [timeOfDay, setTimeOfDay] = useState("");
   const [isAnonymous, setIsAnonymous] = useState(false);
@@ -75,7 +76,8 @@ function NewReportForm() {
           lat,
           lon,
           story,
-          incident_type: incidentType || null,
+          outcome,
+          contributing_factor: contributingFactor || null,
           incident_date: incidentDate || null,
           time_of_day: timeOfDay || null,
           author_name: isAnonymous ? "Anonymous" : authorName,
@@ -169,18 +171,32 @@ function NewReportForm() {
         <section className="section">
           <h2 className="heading">The details</h2>
           <div className="flex min-w-0 flex-col gap-6">
-            <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-[1.6fr_1fr_1fr]">
-              <label className="col-span-2 flex min-w-0 flex-col gap-2 text-sm font-medium sm:col-span-1">
-                Type of incident
+            <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-4">
+              <label className="flex min-w-0 flex-col gap-2 text-sm font-medium">
+                Outcome
                 <select
-                  value={incidentType}
-                  onChange={(e) => setIncidentType(e.target.value)}
+                  value={outcome}
+                  onChange={(e) => setOutcome(e.target.value)}
+                  className="field w-full"
+                >
+                  {OUTCOMES.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex min-w-0 flex-col gap-2 text-sm font-medium">
+                Contributing factor
+                <select
+                  value={contributingFactor}
+                  onChange={(e) => setContributingFactor(e.target.value)}
                   className="field w-full"
                 >
                   <option value="">Not specified</option>
-                  {INCIDENT_TYPES.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.label}
+                  {CONTRIBUTING_FACTORS.map((f) => (
+                    <option key={f.value} value={f.value}>
+                      {f.label}
                     </option>
                   ))}
                 </select>
