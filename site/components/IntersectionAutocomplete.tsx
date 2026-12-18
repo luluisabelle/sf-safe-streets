@@ -58,7 +58,7 @@ export function IntersectionAutocomplete({
       />
       {loading && <div className="absolute right-3 top-2.5 text-xs opacity-50">searching…</div>}
       {open && suggestions.length > 0 && (
-        <div className="absolute z-10 mt-1 w-full rounded-md border border-black/10 bg-background shadow-lg dark:border-white/20">
+        <div className="absolute z-10 mt-1 max-h-72 w-full overflow-y-auto rounded-md border border-black/10 bg-background shadow-lg dark:border-white/20">
           {suggestions.map((s) => (
             <button
               key={s.location}

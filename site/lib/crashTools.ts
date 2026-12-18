@@ -249,7 +249,7 @@ export async function searchIntersections(query: string): Promise<IntersectionSu
   const rows = (await fetchDataset("crashes_injury", {
     where,
     select: "primary_rd,secondary_rd,tb_latitude,tb_longitude,analysis_neighborhood",
-    limit: 300,
+    limit: 1000,
   })) as unknown as {
     primary_rd: string;
     secondary_rd?: string;
@@ -260,12 +260,14 @@ export async function searchIntersections(query: string): Promise<IntersectionSu
 
   const byLoc = new Map<
     string,
-    { latSum: number; lonSum: number; coordCount: number; neighborhoodCounts: Map<string, number> }
+    { crashCount: number; latSum: number; lonSum: number; coordCount: number; neighborhoodCounts: Map<string, number> }
   >();
 
   for (const r of rows) {
     const loc = normalizeIntersection(r as CrashRow);
-    const entry = byLoc.get(loc) ?? { latSum: 0, lonSum: 0, coordCount: 0, neighborhoodCounts: new Map() };
+    const entry =
+      byLoc.get(loc) ?? { crashCount: 0, latSum: 0, lonSum: 0, coordCount: 0, neighborhoodCounts: new Map() };
+    entry.crashCount += 1;
     const lat = parseFloat(r.tb_latitude ?? "");
     const lon = parseFloat(r.tb_longitude ?? "");
     if (!Number.isNaN(lat) && !Number.isNaN(lon)) {
@@ -279,7 +281,7 @@ export async function searchIntersections(query: string): Promise<IntersectionSu
     byLoc.set(loc, entry);
   }
 
-  const suggestions: IntersectionSuggestion[] = [];
+  const suggestions: (IntersectionSuggestion & { crashCount: number })[] = [];
   for (const [location, entry] of byLoc.entries()) {
     if (entry.coordCount === 0) continue;
     const mostCommonNeighborhood =
@@ -289,8 +291,16 @@ export async function searchIntersections(query: string): Promise<IntersectionSu
       lat: Number((entry.latSum / entry.coordCount).toFixed(6)),
       lon: Number((entry.lonSum / entry.coordCount).toFixed(6)),
       neighborhood: mostCommonNeighborhood,
+      crashCount: entry.crashCount,
     });
   }
 
-  return suggestions.slice(0, 8);
+  // Most-reported intersections first -- deterministic and more useful than
+  // "whatever order Socrata happened to return rows in," which is what
+  // silently dropped a real intersection (Frederick & Stanyan) below an
+  // 8-item cap on a street with 30+ distinct cross streets.
+  return suggestions
+    .sort((a, b) => b.crashCount - a.crashCount)
+    .slice(0, 15)
+    .map(({ crashCount: _crashCount, ...s }) => s);
 }
