@@ -3,7 +3,12 @@
 import { Fragment, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { INCIDENT_TYPES, TIME_OF_DAY, incidentTypeLabel, timeOfDayLabel } from "@/lib/incidentTypes";
+import {
+  INCIDENT_TYPES,
+  TIME_OF_DAY,
+  incidentTypeLabel,
+  timeOfDayLabel,
+} from "@/lib/incidentTypes";
 
 interface Media {
   id: number;
@@ -29,29 +34,28 @@ function entryDate(e: FeedEntry): string {
   return (e.incident_date ?? e.created_at).slice(0, 10);
 }
 
-function EntryBadges({ entry }: { entry: FeedEntry }) {
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// "2026-12-10" -> "10 Dec 2026". Plain string work rather than Intl, so the
+// server and browser can't disagree on locale or time zone.
+function displayDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return `${day} ${MONTHS[month - 1]} ${year}`;
+}
+
+function EntryMeta({ entry }: { entry: FeedEntry }) {
   return (
-    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs opacity-60">
-      <span>reported by {entry.author_name}</span>
-      <span>·</span>
-      <span>{entryDate(entry)}</span>
-      {entry.time_of_day && (
-        <>
-          <span>·</span>
-          <span>{timeOfDayLabel(entry.time_of_day)}</span>
-        </>
-      )}
+    <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-sm md:flex-col">
       {entry.incident_type && (
-        <span
-          className={
-            entry.near_miss
-              ? "rounded-full bg-accent/10 px-2 py-0.5 text-accent"
-              : "rounded-full bg-black/5 px-2 py-0.5 dark:bg-white/10"
-          }
-        >
+        <span className={`font-semibold ${entry.near_miss ? "text-accent" : ""}`}>
           {incidentTypeLabel(entry.incident_type)}
         </span>
       )}
+      <span>
+        {displayDate(entryDate(entry))}
+        {entry.time_of_day && `, ${timeOfDayLabel(entry.time_of_day).toLowerCase()}`}
+      </span>
+      <span className="opacity-70">Reported by {entry.author_name}</span>
     </div>
   );
 }
@@ -68,14 +72,15 @@ export function IntersectionFeed({
 
   return (
     <div className="mt-4">
-      <div className="flex gap-1 rounded-md border border-black/10 p-1 text-sm dark:border-white/20">
+      <div className="flex gap-6">
         {(["bulletin", "data"] as const).map((v) => (
           <button
             key={v}
             type="button"
+            aria-pressed={view === v}
             onClick={() => setView(v)}
-            className={`flex-1 rounded px-3 py-1.5 font-medium ${
-              view === v ? "bg-foreground text-background" : "opacity-60 hover:opacity-100"
+            className={`cursor-pointer border-b-2 pb-1 ${
+              view === v ? "border-accent" : "border-transparent opacity-70 hover:opacity-100"
             }`}
           >
             {v === "bulletin" ? "Bulletin view" : "Data view"}
@@ -83,42 +88,58 @@ export function IntersectionFeed({
         ))}
       </div>
 
-      {view === "bulletin" ? (
-        <BulletinView entries={entries} />
-      ) : (
-        <DataView entries={entries} />
-      )}
+      {view === "bulletin" ? <BulletinView entries={entries} /> : <DataView entries={entries} />}
 
-      <ExperienceForm intersectionId={intersectionId} onAdded={(e) => setEntries((prev) => [e, ...prev])} />
+      <ExperienceForm
+        intersectionId={intersectionId}
+        onAdded={(e) => setEntries((prev) => [e, ...prev])}
+      />
     </div>
   );
 }
 
 function BulletinView({ entries }: { entries: FeedEntry[] }) {
   if (entries.length === 0) {
-    return <p className="mt-4 opacity-60">No reports yet. Be the first to flag this intersection.</p>;
+    return (
+      <p className="heading mt-8">No reports yet. Be the first to flag this intersection.</p>
+    );
   }
   return (
-    <div className="mt-4 space-y-4">
+    <div className="rows mt-8">
       {entries.map((entry) => (
-        <div key={entry.id} className="rounded-md border border-black/10 p-4 text-sm dark:border-white/20">
-          {entry.title && <div className="font-medium">{entry.title}</div>}
-          <EntryBadges entry={entry} />
-          <p className="mt-2 whitespace-pre-wrap opacity-90">{entry.text}</p>
-          {entry.media.length > 0 && (
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {entry.media.map((m) =>
-                m.media_type === "video" ? (
-                  // eslint-disable-next-line jsx-a11y/media-has-caption
-                  <video key={m.id} src={m.url} controls className="aspect-square w-full rounded-md object-cover" />
-                ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={m.id} src={m.url} alt="" className="aspect-square w-full rounded-md object-cover" />
-                )
-              )}
-            </div>
-          )}
-        </div>
+        <article
+          key={entry.id}
+          className="grid items-baseline gap-x-12 gap-y-3 md:grid-cols-[14rem_minmax(0,1fr)]"
+        >
+          <EntryMeta entry={entry} />
+          <div className="max-w-2xl">
+            {entry.title && <h3 className="heading mb-2">{entry.title}</h3>}
+            <p className="text-lg leading-relaxed whitespace-pre-wrap">{entry.text}</p>
+            {entry.media.length > 0 && (
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {entry.media.map((m) =>
+                  m.media_type === "video" ? (
+                    // eslint-disable-next-line jsx-a11y/media-has-caption
+                    <video
+                      key={m.id}
+                      src={m.url}
+                      controls
+                      className="aspect-square w-full object-cover"
+                    />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={m.id}
+                      src={m.url}
+                      alt=""
+                      className="aspect-square w-full object-cover"
+                    />
+                  )
+                )}
+              </div>
+            )}
+          </div>
+        </article>
       ))}
     </div>
   );
@@ -143,8 +164,10 @@ function DataView({ entries }: { entries: FeedEntry[] }) {
     const sorted = [...filtered].sort((a, b) => {
       let cmp = 0;
       if (sortKey === "date") cmp = entryDate(a).localeCompare(entryDate(b));
-      else if (sortKey === "type") cmp = incidentTypeLabel(a.incident_type).localeCompare(incidentTypeLabel(b.incident_type));
-      else if (sortKey === "time_of_day") cmp = timeOfDayLabel(a.time_of_day).localeCompare(timeOfDayLabel(b.time_of_day));
+      else if (sortKey === "type")
+        cmp = incidentTypeLabel(a.incident_type).localeCompare(incidentTypeLabel(b.incident_type));
+      else if (sortKey === "time_of_day")
+        cmp = timeOfDayLabel(a.time_of_day).localeCompare(timeOfDayLabel(b.time_of_day));
       else if (sortKey === "near_miss") cmp = Number(a.near_miss) - Number(b.near_miss);
       else if (sortKey === "author") cmp = a.author_name.localeCompare(b.author_name);
       return sortDir === "asc" ? cmp : -cmp;
@@ -161,21 +184,23 @@ function DataView({ entries }: { entries: FeedEntry[] }) {
     }
   }
 
-  const headers: { key: SortKey; label: string }[] = [
+  // Phones show the first three columns; the rest moves into the expanded row
+  const headers: { key: SortKey; label: string; wide?: boolean }[] = [
     { key: "date", label: "Date" },
     { key: "type", label: "Type" },
     { key: "time_of_day", label: "Time of day" },
-    { key: "near_miss", label: "Near-miss" },
-    { key: "author", label: "Reported by" },
+    { key: "near_miss", label: "Near-miss", wide: true },
+    { key: "author", label: "Reported by", wide: true },
   ];
 
   return (
-    <div className="mt-4">
-      <div className="flex flex-wrap items-center gap-3 text-sm">
+    <div className="mt-8">
+      <div className="grid grid-cols-2 items-center gap-3 text-sm sm:flex">
         <select
+          aria-label="Filter by type"
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="rounded-md border border-black/10 bg-transparent px-2 py-1 dark:border-white/20"
+          className="field col-span-2"
         >
           <option value="all">All types</option>
           {INCIDENT_TYPES.map((t) => (
@@ -185,9 +210,10 @@ function DataView({ entries }: { entries: FeedEntry[] }) {
           ))}
         </select>
         <select
+          aria-label="Filter by time of day"
           value={timeFilter}
           onChange={(e) => setTimeFilter(e.target.value)}
-          className="rounded-md border border-black/10 bg-transparent px-2 py-1 dark:border-white/20"
+          className="field"
         >
           <option value="all">Any time of day</option>
           {TIME_OF_DAY.map((t) => (
@@ -196,19 +222,35 @@ function DataView({ entries }: { entries: FeedEntry[] }) {
             </option>
           ))}
         </select>
-        <label className="flex items-center gap-1.5 opacity-80">
-          <input type="checkbox" checked={nearMissOnly} onChange={(e) => setNearMissOnly(e.target.checked)} />
+        <label className="flex cursor-pointer items-center gap-2 py-2.5 sm:ml-3">
+          <input
+            type="checkbox"
+            checked={nearMissOnly}
+            onChange={(e) => setNearMissOnly(e.target.checked)}
+          />
           Near-miss only
         </label>
       </div>
 
-      <div className="mt-3 overflow-x-auto rounded-md border border-black/10 dark:border-white/20">
+      <div className="mt-6 overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-black/10 dark:border-white/20">
+            <tr className="border-b border-foreground">
               {headers.map((h) => (
-                <th key={h.key} className="whitespace-nowrap px-3 py-2 font-medium">
-                  <button type="button" onClick={() => toggleSort(h.key)} className="hover:underline">
+                <th
+                  key={h.key}
+                  aria-sort={
+                    sortKey !== h.key ? undefined : sortDir === "asc" ? "ascending" : "descending"
+                  }
+                  className={`py-3 pr-4 font-semibold whitespace-nowrap sm:pr-6 ${
+                    h.wide ? "max-sm:hidden" : ""
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort(h.key)}
+                    className="cursor-pointer hover:text-accent"
+                  >
                     {h.label}
                     {sortKey === h.key ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
                   </button>
@@ -219,7 +261,7 @@ function DataView({ entries }: { entries: FeedEntry[] }) {
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={headers.length} className="px-3 py-4 text-center opacity-60">
+                <td colSpan={headers.length} className="heading py-6">
                   No reports match these filters.
                 </td>
               </tr>
@@ -228,19 +270,45 @@ function DataView({ entries }: { entries: FeedEntry[] }) {
               <Fragment key={entry.id}>
                 <tr
                   onClick={() => setExpanded((cur) => (cur === entry.id ? null : entry.id))}
-                  className="cursor-pointer border-b border-black/5 hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5"
+                  className={`group cursor-pointer align-baseline ${
+                    expanded === entry.id ? "" : "border-b border-line"
+                  }`}
                 >
-                  <td className="whitespace-nowrap px-3 py-2">{entryDate(entry)}</td>
-                  <td className="whitespace-nowrap px-3 py-2">{incidentTypeLabel(entry.incident_type)}</td>
-                  <td className="whitespace-nowrap px-3 py-2">{timeOfDayLabel(entry.time_of_day)}</td>
-                  <td className="whitespace-nowrap px-3 py-2">{entry.near_miss ? "Yes" : "No"}</td>
-                  <td className="whitespace-nowrap px-3 py-2">{entry.author_name}</td>
+                  <td className="py-3 pr-4 whitespace-nowrap sm:pr-6">
+                    {/* The click bubbles to the row; the button makes it keyboard-reachable */}
+                    <button
+                      type="button"
+                      aria-expanded={expanded === entry.id}
+                      className="cursor-pointer group-hover:text-accent"
+                    >
+                      <span
+                        aria-hidden
+                        className="inline-block w-5 text-left font-semibold text-accent"
+                      >
+                        {expanded === entry.id ? "−" : "+"}
+                      </span>
+                      {displayDate(entryDate(entry))}
+                    </button>
+                  </td>
+                  <td className="py-3 pr-4 max-sm:w-full sm:pr-6">
+                    {incidentTypeLabel(entry.incident_type)}
+                  </td>
+                  <td className="py-3 pr-4 whitespace-nowrap sm:pr-6">
+                    {timeOfDayLabel(entry.time_of_day)}
+                  </td>
+                  <td className="py-3 pr-6 max-sm:hidden">{entry.near_miss ? "Yes" : "No"}</td>
+                  <td className="py-3 pr-6 max-sm:hidden">{entry.author_name}</td>
                 </tr>
                 {expanded === entry.id && (
-                  <tr className="border-b border-black/5 bg-black/5 dark:border-white/10 dark:bg-white/5">
-                    <td colSpan={headers.length} className="px-3 py-3">
-                      {entry.title && <div className="font-medium">{entry.title}</div>}
-                      <p className="mt-1 whitespace-pre-wrap">{entry.text}</p>
+                  <tr className="border-b border-line">
+                    <td colSpan={headers.length} className="pt-1 pb-6 pl-5">
+                      <div className="max-w-2xl text-base leading-relaxed">
+                        {entry.title && <div className="font-semibold">{entry.title}</div>}
+                        <p className="whitespace-pre-wrap">{entry.text}</p>
+                        <p className="mt-2 text-sm opacity-70 sm:hidden">
+                          Reported by {entry.author_name} · Near-miss: {entry.near_miss ? "yes" : "no"}
+                        </p>
+                      </div>
                     </td>
                   </tr>
                 )}
@@ -314,78 +382,87 @@ function ExperienceForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-3 rounded-md border border-black/10 p-4 dark:border-white/20">
-      <div className="text-sm font-medium">Add your own experience with this intersection</div>
-      <textarea
-        required
-        rows={3}
-        value={body}
-        onChange={(e) => setBody(e.target.value)}
-        placeholder="What did you see or experience here?"
-        className="rounded-md border border-black/10 bg-transparent px-3 py-2 text-sm dark:border-white/20"
-      />
-      <div className="flex flex-wrap gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          Type
-          <select
-            value={incidentType}
-            onChange={(e) => setIncidentType(e.target.value)}
-            className="rounded-md border border-black/10 bg-transparent px-2 py-1.5 dark:border-white/20"
-          >
-            <option value="">Not specified</option>
-            {INCIDENT_TYPES.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          When (optional)
-          <input
-            type="date"
-            value={incidentDate}
-            onChange={(e) => setIncidentDate(e.target.value)}
-            className="rounded-md border border-black/10 bg-transparent px-2 py-1.5 dark:border-white/20"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Time of day
-          <select
-            value={timeOfDay}
-            onChange={(e) => setTimeOfDay(e.target.value)}
-            className="rounded-md border border-black/10 bg-transparent px-2 py-1.5 dark:border-white/20"
-          >
-            <option value="">Not specified</option>
-            {TIME_OF_DAY.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <label className="flex items-center gap-2 text-sm opacity-80">
-        <input type="checkbox" checked={isAnonymous} onChange={(e) => setIsAnonymous(e.target.checked)} />
-        Post anonymously (don&apos;t share my name)
-      </label>
-      {!isAnonymous && (
-        <input
-          required={!isAnonymous}
-          value={authorName}
-          onChange={(e) => setAuthorName(e.target.value)}
-          placeholder="Your name (shown publicly)"
-          className="rounded-md border border-black/10 bg-transparent px-3 py-2 text-sm dark:border-white/20"
+    <form onSubmit={handleSubmit} className="section">
+      <h2 className="heading">Add your own experience with this intersection</h2>
+      <div className="flex flex-col gap-5">
+        <textarea
+          required
+          rows={3}
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          aria-label="Your experience"
+          placeholder="What did you see or experience here?"
+          className="field"
         />
-      )}
-      {error && <div className="text-sm text-red-600 dark:text-red-400">{error}</div>}
-      <button
-        type="submit"
-        disabled={submitting}
-        className="self-start rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background disabled:opacity-50"
-      >
-        {submitting ? "Adding…" : "Add my experience"}
-      </button>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-[1.6fr_1fr_1fr]">
+          <label className="col-span-2 flex min-w-0 flex-col gap-2 text-sm font-medium sm:col-span-1">
+            Type
+            <select
+              value={incidentType}
+              onChange={(e) => setIncidentType(e.target.value)}
+              className="field w-full"
+            >
+              <option value="">Not specified</option>
+              {INCIDENT_TYPES.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex min-w-0 flex-col gap-2 text-sm font-medium">
+            When (optional)
+            <input
+              type="date"
+              value={incidentDate}
+              onChange={(e) => setIncidentDate(e.target.value)}
+              className="field w-full"
+            />
+          </label>
+          <label className="flex min-w-0 flex-col gap-2 text-sm font-medium">
+            Time of day
+            <select
+              value={timeOfDay}
+              onChange={(e) => setTimeOfDay(e.target.value)}
+              className="field w-full"
+            >
+              <option value="">Not specified</option>
+              {TIME_OF_DAY.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <label className="flex items-center gap-2 text-sm opacity-80">
+          <input
+            type="checkbox"
+            checked={isAnonymous}
+            onChange={(e) => setIsAnonymous(e.target.checked)}
+          />
+          Post anonymously (don&apos;t share my name)
+        </label>
+        {!isAnonymous && (
+          <label className="flex flex-col gap-2 text-sm font-medium">
+            Your name (shown publicly)
+            <input
+              required={!isAnonymous}
+              value={authorName}
+              onChange={(e) => setAuthorName(e.target.value)}
+              className="field"
+            />
+          </label>
+        )}
+        {error && (
+          <div role="alert" className="text-sm font-medium text-accent">
+            {error}
+          </div>
+        )}
+        <button type="submit" disabled={submitting} className="self-start btn">
+          {submitting ? "Adding…" : "Add my experience"}
+        </button>
+      </div>
     </form>
   );
 }
@@ -412,46 +489,55 @@ export function LetterDrafter({ intersectionId }: { intersectionId: number }) {
   }
 
   return (
-    <div className="mt-6 rounded-md border border-black/10 p-4 dark:border-white/20">
-      <div className="font-medium">Draft a letter to a city official about this intersection</div>
-      <p className="mt-1 text-sm opacity-70">
-        Combines the official DataSF crash record for this location with the neighbor experiences
-        reported here, clearly labeled as two separate kinds of evidence. Nothing is sent
-        automatically — you review, edit, and send it yourself.
-      </p>
+    <div className="mt-20 grid gap-x-12 gap-y-6 bg-bridge p-6 text-white md:grid-cols-2 md:p-10">
+      <h2 className="text-3xl leading-[1.05] font-semibold tracking-tight text-balance md:text-4xl">
+        Draft a letter to a city official about this intersection
+      </h2>
+      <div>
+        <p className="leading-relaxed">
+          Combines the official DataSF crash record for this location with the neighbor experiences
+          reported here, clearly labeled as two separate kinds of evidence. Nothing is sent
+          automatically — you review, edit, and send it yourself.
+        </p>
 
-      {!draft && (
-        <>
-          <label className="mt-3 flex items-start gap-2 text-sm opacity-80">
-            <input
-              type="checkbox"
-              checked={consent}
-              onChange={(e) => setConsent(e.target.checked)}
-              className="mt-0.5"
-            />
-            I understand this draft will reference all reports and experiences above, and that
-            I&apos;m responsible for reviewing, personalizing, and sending it myself if I choose to.
-          </label>
-          <button
-            onClick={handleDraft}
-            disabled={!consent || loading}
-            className="mt-3 rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background disabled:opacity-50"
-          >
-            {loading ? "Drafting…" : "Draft the letter"}
-          </button>
-        </>
-      )}
+        {!draft && (
+          <>
+            <label className="mt-6 flex cursor-pointer items-start gap-3 text-sm">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(e) => setConsent(e.target.checked)}
+                className="size-5 shrink-0 accent-black focus-visible:outline-white"
+              />
+              I understand this draft will reference all reports and experiences above, and that
+              I&apos;m responsible for reviewing, personalizing, and sending it myself if I choose
+              to.
+            </label>
+            <button
+              onClick={handleDraft}
+              disabled={!consent || loading}
+              className="mt-6 cursor-pointer border border-white bg-white px-5 py-2.5 text-sm font-medium text-black transition-colors hover:bg-black hover:text-white focus-visible:outline-white disabled:pointer-events-none disabled:border-white/60 disabled:bg-transparent disabled:text-white"
+            >
+              {loading ? "Drafting…" : "Draft the letter"}
+            </button>
+          </>
+        )}
 
-      {error && <div className="mt-2 text-sm text-red-600 dark:text-red-400">{error}</div>}
+        {error && (
+          <div role="alert" className="mt-4 text-sm font-medium">
+            {error}
+          </div>
+        )}
+      </div>
 
       {draft && (
-        <div className="mt-4">
-          <div className="prose prose-sm prose-neutral dark:prose-invert max-w-none rounded-md bg-black/5 p-4 dark:bg-white/5">
+        <div className="bg-background p-6 text-foreground md:col-span-2 md:p-10">
+          <div className="prose prose-neutral dark:prose-invert prose-headings:font-semibold prose-headings:tracking-tight prose-h1:text-3xl prose-h2:text-xl max-w-2xl">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>{draft}</ReactMarkdown>
           </div>
           <button
             onClick={() => navigator.clipboard.writeText(draft)}
-            className="mt-2 rounded-md border border-black/10 px-3 py-1.5 text-sm font-medium dark:border-white/20"
+            className="btn btn-quiet mt-6"
           >
             Copy to clipboard
           </button>

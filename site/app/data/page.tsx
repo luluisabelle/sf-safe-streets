@@ -16,7 +16,7 @@ const DATASETS = [
   {
     name: "Victims Involved in Traffic Crashes",
     url: "https://data.sfgov.org/d/nwes-mmgh",
-    role: "One row per injured/killed person. Has victim age, role, and injury severity -- not yet used by a tool (see the known gaps below).",
+    role: "One row per injured/killed person. Has victim age, role, and injury severity — not yet used by a tool (see the known gaps below).",
   },
   {
     name: "Traffic Crashes Resulting in Fatality",
@@ -38,15 +38,15 @@ const DATASETS = [
 const CAVEATS = [
   {
     title: "The High Injury Network only reflects severe/fatal injuries",
-    body: "It's derived from 2017-2022 severe and fatal crashes only. A street with many minor-injury crashes but no severe ones won't be on it -- and being on it isn't a prediction of future risk, it's a record of the past.",
+    body: "It's derived from 2017-2022 severe and fatal crashes only. A street with many minor-injury crashes but no severe ones won't be on it — and being on it isn't a prediction of future risk, it's a record of the past.",
   },
   {
     title: "Pedestrian involvement isn't one field",
-    body: "type_of_collision='Vehicle/Pedestrian' only catches crashes where that was the primary collision mechanic. A pedestrian hit during a vehicle-on-vehicle rear-end or broadside shows up instead via mviw='Pedestrian'. We found this the hard way -- our first pass undercounted pedestrian crashes in the Mission by about 30% before catching it. See the build journal entry for that day.",
+    body: "type_of_collision='Vehicle/Pedestrian' only catches crashes where that was the primary collision mechanic. A pedestrian hit during a vehicle-on-vehicle rear-end or broadside shows up instead via mviw='Pedestrian'. We found this the hard way — our first pass undercounted pedestrian crashes in the Mission by about 30% before catching it. See the build journal entry for that day.",
   },
   {
     title: "Roughly half of crashes can't be matched to the HIN",
-    body: "The join between crash records and HIN segments relies on a shared CNN segment ID, which is simply missing on about half of crash records. Unmatched means unknown, not \"not on the network\" -- the tools are built to say so explicitly rather than guess.",
+    body: 'The join between crash records and HIN segments relies on a shared CNN segment ID, which is simply missing on about half of crash records. Unmatched means unknown, not "not on the network" — the tools are built to say so explicitly rather than guess.',
   },
   {
     title: "Near misses aren't in any official dataset",
@@ -56,61 +56,75 @@ const CAVEATS = [
 
 export default function DataPage() {
   return (
-    <div className="mx-auto max-w-3xl px-6 py-12">
-      <h1 className="text-2xl font-semibold">Data sources</h1>
-      <p className="mt-2 opacity-70">
+    <div className="page">
+      <h1 className="title">Data sources</h1>
+      <p className="mt-6 max-w-2xl text-lg leading-relaxed opacity-80">
         Everything comes from{" "}
         <a href="https://data.sfgov.org" className="underline underline-offset-2">
           DataSF
         </a>{" "}
-        via the Socrata API. No scraping, no proprietary data -- anyone can pull the same numbers
+        via the Socrata API. No scraping, no proprietary data — anyone can pull the same numbers
         from the same public links.
       </p>
 
-      <h2 className="mt-10 text-lg font-semibold">Datasets</h2>
-      <div className="mt-4 space-y-4">
-        {DATASETS.map((d) => (
-          <div key={d.url} className="rounded-md border border-black/10 p-4 dark:border-white/20">
-            <a href={d.url} className="font-medium underline underline-offset-2">
-              {d.name}
-            </a>
-            <p className="mt-1 text-sm opacity-70">{d.role}</p>
+      <section className="section">
+        <h2 className="heading">Datasets</h2>
+        <div className="rows">
+          {DATASETS.map((d) => (
+            <div key={d.url}>
+              <a
+                href={d.url}
+                className="text-lg font-medium underline underline-offset-4 hover:text-accent"
+              >
+                {d.name}
+              </a>
+              <p className="mt-1.5 max-w-2xl leading-relaxed opacity-80">{d.role}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="section">
+        <h2 className="heading">What this data can't tell you</h2>
+        <div>
+          <p className="max-w-2xl leading-relaxed opacity-80">
+            Surfacing these matters more than hiding them — a tool that quietly ignores its own
+            data's limits produces confident-sounding wrong answers.
+          </p>
+          <div className="rows mt-8">
+            {CAVEATS.map((c) => (
+              <div key={c.title}>
+                <div className="text-lg font-medium">{c.title}</div>
+                <p className="mt-1.5 max-w-2xl leading-relaxed opacity-80">{c.body}</p>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </div>
+      </section>
 
-      <h2 className="mt-10 text-lg font-semibold">What this data can't tell you</h2>
-      <p className="mt-2 text-sm opacity-70">
-        Surfacing these matters more than hiding them -- a tool that quietly ignores its own data's
-        limits produces confident-sounding wrong answers.
-      </p>
-      <div className="mt-4 space-y-4">
-        {CAVEATS.map((c) => (
-          <div key={c.title}>
-            <div className="font-medium">{c.title}</div>
-            <p className="mt-1 text-sm opacity-70">{c.body}</p>
-          </div>
-        ))}
-      </div>
+      <section className="section">
+        <h2 className="heading">City policy context</h2>
+        <p className="max-w-2xl leading-relaxed opacity-80">
+          Not a data source this tool queries, but useful background: San Francisco&apos;s{" "}
+          <a
+            href="https://www.sf.gov/street-safety-initiative"
+            className="underline underline-offset-2"
+          >
+            Street Safety Initiative
+          </a>{" "}
+          (adopted December 2025) is the city&apos;s current framework for prioritizing exactly the
+          kind of High Injury Network corridors this tool surfaces, and SFMTA&apos;s{" "}
+          <a
+            href="https://www.sfmta.com/blog/2026-year-review-safer-streets-more-livable-san-francisco"
+            className="underline underline-offset-2"
+          >
+            2026 year-in-review
+          </a>{" "}
+          reports real progress against it.
+        </p>
+      </section>
 
-      <h2 className="mt-10 text-lg font-semibold">City policy context</h2>
-      <p className="mt-2 text-sm opacity-70">
-        Not a data source this tool queries, but useful background: San Francisco&apos;s{" "}
-        <a href="https://www.sf.gov/street-safety-initiative" className="underline underline-offset-2">
-          Street Safety Initiative
-        </a>{" "}
-        (adopted December 2025) is the city&apos;s current framework for prioritizing exactly the
-        kind of High Injury Network corridors this tool surfaces, and SFMTA&apos;s{" "}
-        <a
-          href="https://www.sfmta.com/blog/2026-year-review-safer-streets-more-livable-san-francisco"
-          className="underline underline-offset-2"
-        >
-          2026 year-in-review
-        </a>{" "}
-        reports real progress against it.
-      </p>
-
-      <p className="mt-10 text-sm opacity-60">
+      <p className="mt-16 max-w-2xl text-sm opacity-70">
         See{" "}
         <a
           href="https://github.com/luluisabelle/sf-safe-streets/blob/main/notebooks/01_explore_mission_pedestrian_crashes.ipynb"

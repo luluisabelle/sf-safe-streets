@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { IntersectionAutocomplete } from "@/components/IntersectionAutocomplete";
 import { INCIDENT_TYPES, TIME_OF_DAY } from "@/lib/incidentTypes";
+import { displayStreetName } from "@/lib/streetName";
 
 interface LockedIntersection {
   id: number;
@@ -93,168 +94,189 @@ function NewReportForm() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-12">
-      <h1 className="text-2xl font-semibold">Report a dangerous intersection</h1>
-      <p className="mt-2 text-sm opacity-70">
+    <div className="page">
+      <h1 className="title">Report a dangerous intersection</h1>
+      <p className="mt-6 max-w-2xl text-lg leading-relaxed opacity-80">
         Your name, if you share it, is shown publicly next to this report, since it&apos;s meant
         to carry real weight with other neighbors and with the city. You can also post
         anonymously. Photos and videos are visible to anyone who views this report.
       </p>
 
-      <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">
-        <label className="flex flex-col gap-1 text-sm">
-          Title
-          <input
-            required
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Cars run the stop sign constantly"
-            className="rounded-md border border-black/10 bg-transparent px-3 py-2 dark:border-white/20"
-          />
-        </label>
+      <form onSubmit={handleSubmit}>
+        <section className="section">
+          <h2 className="heading">The problem</h2>
+          <div className="flex min-w-0 flex-col gap-6">
+            <label className="flex flex-col gap-2 text-sm font-medium">
+              Title
+              <input
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. Cars run the stop sign constantly"
+                className="field"
+              />
+            </label>
 
-        <div className="flex flex-col gap-1 text-sm">
-          Intersection / street
-          {loadingLocked ? (
-            <span className="text-sm opacity-60">Loading intersection…</span>
-          ) : locked ? (
-            <div className="rounded-md border border-black/10 bg-black/5 px-3 py-2 text-sm dark:border-white/20 dark:bg-white/5">
-              {locked.location_text}
-              {locked.neighborhood ? ` · ${locked.neighborhood}` : ""}
+            <div className="flex flex-col gap-2 text-sm font-medium">
+              Intersection / street
+              {loadingLocked ? (
+                <span className="text-sm opacity-60">Loading intersection…</span>
+              ) : locked ? (
+                <div>
+                  <p className="heading">{displayStreetName(locked.location_text)}</p>
+                  {locked.neighborhood && (
+                    <p className="mt-1 font-normal">{locked.neighborhood}</p>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <IntersectionAutocomplete
+                    value={locationText}
+                    onChange={(text) => {
+                      setLocationText(text);
+                      // Free-typing after picking a suggestion invalidates the
+                      // auto-detected neighborhood/coordinates -- don't keep stale ones.
+                      setNeighborhood(null);
+                      setLat(null);
+                      setLon(null);
+                    }}
+                    onSelect={(s) => {
+                      setLocationText(s.location);
+                      setNeighborhood(s.neighborhood);
+                      setLat(s.lat);
+                      setLon(s.lon);
+                    }}
+                  />
+                  {neighborhood && <span className="text-xs opacity-70">Neighborhood: {neighborhood}</span>}
+                </>
+              )}
             </div>
-          ) : (
-            <>
-              <IntersectionAutocomplete
-                value={locationText}
-                onChange={(text) => {
-                  setLocationText(text);
-                  // Free-typing after picking a suggestion invalidates the
-                  // auto-detected neighborhood/coordinates -- don't keep stale ones.
-                  setNeighborhood(null);
-                  setLat(null);
-                  setLon(null);
-                }}
-                onSelect={(s) => {
-                  setLocationText(s.location);
-                  setNeighborhood(s.neighborhood);
-                  setLat(s.lat);
-                  setLon(s.lon);
-                }}
-              />
-              {neighborhood && <span className="text-xs opacity-60">Neighborhood: {neighborhood}</span>}
-            </>
-          )}
-        </div>
 
-        <label className="flex flex-col gap-1 text-sm">
-          What happened
-          <textarea
-            required
-            rows={5}
-            value={story}
-            onChange={(e) => setStory(e.target.value)}
-            placeholder="Describe what you saw or experienced"
-            className="rounded-md border border-black/10 bg-transparent px-3 py-2 dark:border-white/20"
-          />
-        </label>
-
-        <div className="flex flex-wrap gap-3">
-          <label className="flex flex-col gap-1 text-sm">
-            Type of incident
-            <select
-              value={incidentType}
-              onChange={(e) => setIncidentType(e.target.value)}
-              className="rounded-md border border-black/10 bg-transparent px-2 py-1.5 dark:border-white/20"
-            >
-              <option value="">Not specified</option>
-              {INCIDENT_TYPES.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            When (optional)
-            <input
-              type="date"
-              value={incidentDate}
-              onChange={(e) => setIncidentDate(e.target.value)}
-              className="rounded-md border border-black/10 bg-transparent px-2 py-1.5 dark:border-white/20"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Time of day
-            <select
-              value={timeOfDay}
-              onChange={(e) => setTimeOfDay(e.target.value)}
-              className="rounded-md border border-black/10 bg-transparent px-2 py-1.5 dark:border-white/20"
-            >
-              <option value="">Not specified</option>
-              {TIME_OF_DAY.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <label className="flex flex-col gap-1 text-sm">
-          Photos or videos (optional)
-          <input
-            type="file"
-            multiple
-            accept="image/*,video/*"
-            onChange={(e) => setFiles(e.target.files)}
-            className="rounded-md border border-black/10 bg-transparent px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-foreground file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-background dark:border-white/20"
-          />
-          {files && files.length > 0 && (
-            <span className="text-xs opacity-60">
-              {files.length} file{files.length === 1 ? "" : "s"} selected
-            </span>
-          )}
-        </label>
-
-        <label className="flex items-center gap-2 text-sm opacity-80">
-          <input type="checkbox" checked={isAnonymous} onChange={(e) => setIsAnonymous(e.target.checked)} />
-          Post anonymously (don&apos;t share my name or email)
-        </label>
-
-        {!isAnonymous && (
-          <>
-            <label className="flex flex-col gap-1 text-sm">
-              Your name (shown publicly)
-              <input
-                required={!isAnonymous}
-                value={authorName}
-                onChange={(e) => setAuthorName(e.target.value)}
-                className="rounded-md border border-black/10 bg-transparent px-3 py-2 dark:border-white/20"
+            <label className="flex flex-col gap-2 text-sm font-medium">
+              What happened
+              <textarea
+                required
+                rows={5}
+                value={story}
+                onChange={(e) => setStory(e.target.value)}
+                placeholder="Describe what you saw or experienced"
+                className="field"
               />
             </label>
+          </div>
+        </section>
 
-            <label className="flex flex-col gap-1 text-sm">
-              Your email (optional, not shown publicly — only if a volunteer organizing a letter
-              wants to follow up with you)
+        <section className="section">
+          <h2 className="heading">The details</h2>
+          <div className="flex min-w-0 flex-col gap-6">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-[1.6fr_1fr_1fr]">
+              <label className="col-span-2 flex min-w-0 flex-col gap-2 text-sm font-medium sm:col-span-1">
+                Type of incident
+                <select
+                  value={incidentType}
+                  onChange={(e) => setIncidentType(e.target.value)}
+                  className="field w-full"
+                >
+                  <option value="">Not specified</option>
+                  {INCIDENT_TYPES.map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex min-w-0 flex-col gap-2 text-sm font-medium">
+                When (optional)
+                <input
+                  type="date"
+                  value={incidentDate}
+                  onChange={(e) => setIncidentDate(e.target.value)}
+                  className="field w-full"
+                />
+              </label>
+              <label className="flex min-w-0 flex-col gap-2 text-sm font-medium">
+                Time of day
+                <select
+                  value={timeOfDay}
+                  onChange={(e) => setTimeOfDay(e.target.value)}
+                  className="field w-full"
+                >
+                  <option value="">Not specified</option>
+                  {TIME_OF_DAY.map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <label className="flex flex-col gap-2 text-sm font-medium">
+              Photos or videos (optional)
               <input
-                type="email"
-                value={authorEmail}
-                onChange={(e) => setAuthorEmail(e.target.value)}
-                className="rounded-md border border-black/10 bg-transparent px-3 py-2 dark:border-white/20"
+                type="file"
+                multiple
+                accept="image/*,video/*"
+                onChange={(e) => setFiles(e.target.files)}
+                className="field w-full file:mr-3 file:border-0 file:bg-foreground file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-background"
               />
+              {files && files.length > 0 && (
+                <span className="text-xs opacity-70">
+                  {files.length} file{files.length === 1 ? "" : "s"} selected
+                </span>
+              )}
             </label>
-          </>
-        )}
+          </div>
+        </section>
 
-        {error && <div className="text-sm text-red-600 dark:text-red-400">{error}</div>}
+        <section className="section">
+          <h2 className="heading">About you</h2>
+          <div className="flex min-w-0 flex-col gap-6">
+            <label className="flex items-center gap-2 text-sm opacity-80">
+              <input type="checkbox" checked={isAnonymous} onChange={(e) => setIsAnonymous(e.target.checked)} />
+              Post anonymously (don&apos;t share my name or email)
+            </label>
 
-        <button
-          type="submit"
-          disabled={submitting || loadingLocked}
-          className="mt-2 rounded-md bg-foreground px-4 py-2 font-medium text-background disabled:opacity-50"
-        >
-          {submitting ? "Submitting…" : "Submit report"}
-        </button>
+            {!isAnonymous && (
+              <>
+                <label className="flex flex-col gap-2 text-sm font-medium">
+                  Your name (shown publicly)
+                  <input
+                    required={!isAnonymous}
+                    value={authorName}
+                    onChange={(e) => setAuthorName(e.target.value)}
+                    className="field"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-2 text-sm font-medium">
+                  Your email (optional, not shown publicly — only if a volunteer organizing a letter
+                  wants to follow up with you)
+                  <input
+                    type="email"
+                    value={authorEmail}
+                    onChange={(e) => setAuthorEmail(e.target.value)}
+                    className="field"
+                  />
+                </label>
+              </>
+            )}
+
+            {error && (
+              <div role="alert" className="text-sm font-medium text-accent">
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting || loadingLocked}
+              className="btn mt-2 self-start"
+            >
+              {submitting ? "Submitting…" : "Submit report"}
+            </button>
+          </div>
+        </section>
       </form>
     </div>
   );

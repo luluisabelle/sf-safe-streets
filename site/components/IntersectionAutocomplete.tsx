@@ -49,16 +49,17 @@ export function IntersectionAutocomplete({
     <div className="relative">
       <input
         required
+        aria-label="Intersection / street"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onFocus={() => suggestions.length > 0 && setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         placeholder="Start typing, e.g. 16th St & Mission St"
-        className="w-full rounded-md border border-black/10 bg-transparent px-3 py-2 dark:border-white/20"
+        className="w-full field"
       />
-      {loading && <div className="absolute right-3 top-2.5 text-xs opacity-50">searching…</div>}
+      {loading && <div className="absolute right-3 top-3.5 text-xs opacity-70">searching…</div>}
       {open && suggestions.length > 0 && (
-        <div className="absolute z-10 mt-1 max-h-72 w-full overflow-y-auto rounded-md border border-black/10 bg-background shadow-lg dark:border-white/20">
+        <div className="absolute z-10 mt-1 max-h-72 w-full overflow-y-auto border border-foreground bg-background">
           {suggestions.map((s) => (
             <button
               key={s.location}
@@ -67,15 +68,15 @@ export function IntersectionAutocomplete({
                 onSelect(s);
                 setOpen(false);
               }}
-              className="block w-full px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/10"
+              className="block w-full cursor-pointer px-3 py-2.5 text-left text-sm hover:bg-foreground hover:text-background"
             >
               {s.location}
-              {s.neighborhood && <span className="ml-2 opacity-60">· {s.neighborhood}</span>}
+              {s.neighborhood && <span className="ml-2 font-normal opacity-70">· {s.neighborhood}</span>}
             </button>
           ))}
         </div>
       )}
-      <p className="mt-1 text-xs opacity-50">
+      <p className="mt-2 text-xs leading-relaxed font-normal opacity-70">
         Suggestions come from past SF crash data. If your intersection isn&apos;t listed, just type
         it — the neighborhood will stay unset, which is fine.
       </p>
