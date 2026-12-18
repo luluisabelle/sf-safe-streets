@@ -88,7 +88,10 @@ All data from [DataSF](https://data.sfgov.org) (Socrata API):
 - `evals/` — the eval set (`cases.py`), ground truth computed independently
   of the tools (`ground_truth.py`), the runner (`run_evals.py`), and dated
   result snapshots (`results/`) — run with `uv run python -m evals.run_evals`
-- `docs/` — the running build log (published to the site below)
+- `docs/` — the running build log (published to the site below), plus
+  [`user-questions.md`](docs/user-questions.md) (the 16 real questions this
+  was scoped against) and [`demo-story.md`](docs/demo-story.md) (a
+  suggested walkthrough script for demoing the live site)
 - `site/` — Next.js site documenting the project, deployed on Vercel.
   Includes a chat UI (`/chat`), data/tools/countermeasures reference pages,
   a neighborhood bulletin board (`/board`) backed by Neon Postgres + Vercel

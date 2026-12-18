@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
+import { checkRateLimit, clientIp } from "@/lib/rateLimit";
 
 const FEEDBACK_TO = "lulupinczower@gmail.com";
 // Resend's shared sandbox sender -- works without verifying a custom
@@ -10,6 +11,11 @@ const FEEDBACK_FROM = "SaFer Streets Feedback <onboarding@resend.dev>";
 export async function POST(request: Request) {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) return NextResponse.json({ error: "RESEND_API_KEY is not configured." }, { status: 500 });
+
+  const { allowed } = await checkRateLimit(clientIp(request), "feedback", 5, 60 * 60);
+  if (!allowed) {
+    return NextResponse.json({ error: "Too many feedback submissions -- try again in a bit." }, { status: 429 });
+  }
 
   const body = await request.json();
   const { message, name, email } = body;
