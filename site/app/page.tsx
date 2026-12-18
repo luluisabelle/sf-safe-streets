@@ -26,6 +26,12 @@ export default function Home() {
           Try the chat tool
         </Link>
         <Link
+          href="/board"
+          className="rounded-md border border-black/10 px-4 py-2 font-medium dark:border-white/20"
+        >
+          Visit the bulletin board
+        </Link>
+        <Link
           href="/journal"
           className="rounded-md border border-black/10 px-4 py-2 font-medium dark:border-white/20"
         >
@@ -80,15 +86,16 @@ export default function Home() {
             once the narrow version actually worked.
           </li>
           <li>
-            <strong>Every flagged location answers two questions, not one.</strong>{" "}
-            Not just &ldquo;this has a lot of crashes,&rdquo; but why (computed
-            from contributing-factor fields in the data — collision type,
-            lighting, movement preceding collision) and what&apos;s plausible
-            to do about it (see the{" "}
+            <strong>Limitations are written down, not hidden — including this project&apos;s own.</strong>{" "}
+            The chat tool answers &ldquo;where and how much&rdquo; today (crash counts,
+            rankings, High Injury Network status). &ldquo;Why is this intersection
+            dangerous&rdquo; and &ldquo;what could help at this specific spot&rdquo; aren&apos;t
+            computed per location yet — the{" "}
             <Link href="/countermeasures" className="underline underline-offset-2">
               countermeasures page
             </Link>{" "}
-            — standard engineering treatments, never invented).
+            is general FHWA/NACTO/SFMTA reference material for that conversation, and says
+            plainly that it isn&apos;t a per-intersection diagnosis.
           </li>
         </ul>
       </section>
@@ -96,6 +103,13 @@ export default function Home() {
       <section className="mt-12">
         <h2 className="text-xl font-semibold">Explore the project</h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 opacity-80">
+          <li>
+            <Link href="/board" className="underline underline-offset-2">
+              Bulletin board
+            </Link>{" "}
+            — neighbors report dangerous intersections, add experiences, and draft letters that
+            reconcile official data with what&apos;s self-reported.
+          </li>
           <li>
             <Link href="/data" className="underline underline-offset-2">
               Data sources
@@ -113,6 +127,12 @@ export default function Home() {
               Countermeasures
             </Link>{" "}
             — standard pedestrian-safety treatments, sourced to FHWA, NACTO, and SFMTA.
+          </li>
+          <li>
+            <Link href="/feedback" className="underline underline-offset-2">
+              Feedback
+            </Link>{" "}
+            — send a note straight to my inbox about anything on this site.
           </li>
         </ul>
       </section>

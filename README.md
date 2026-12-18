@@ -32,22 +32,16 @@ source data.
   deliberately once the narrow version worked: all 41 SF neighborhoods
   (validated against the dataset's real controlled vocabulary, not
   free text), plus bicycle and vehicle-vs-vehicle modes.
-- **Every flagged location answers two questions, not one.** "This
-  intersection has a lot of crashes" isn't actionable on its own. Each one
-  also gets:
-  - **Why it's dangerous** — computed from the data's own contributing-factor
-    fields (collision type, primary collision factor, lighting/road
-    conditions, movement preceding collision), e.g. "68% of crashes here
-    involved a left-turning vehicle not yielding to a pedestrian." Code
-    tabulates it; Claude narrates it.
-  - **What's plausible to do about it** — drawn from a small curated table
-    mapping those same contributing-factor categories to standard Vision
-    Zero / NACTO countermeasures (e.g. left-turn conflicts → leading
-    pedestrian interval; speeding → speed humps or a road diet; poor
-    visibility → daylighting or curb bulb-outs). Claude selects from the
-    table and cites the match — it does not invent engineering treatments.
-    Always framed as a suggestion for an engineer to evaluate, not a
-    conclusion.
+- **A known next step, written down rather than hidden: "why" and "what to
+  do" aren't computed per location yet.** Today the chat tool answers
+  "where and how much" — crash counts, rankings, High Injury Network
+  status. A static reference page ([`/countermeasures`](https://sf-safe-streets.vercel.app/countermeasures))
+  maps common crash-data contributing factors (left-turn conflicts,
+  speeding, poor visibility, …) to standard FHWA/NACTO/SFMTA treatments,
+  sourced and never invented — but it's general vocabulary for a
+  conversation with SFMTA, not yet a tool that matches one specific
+  intersection's actual contributing-factor data to a specific treatment.
+  The page says this explicitly rather than implying otherwise.
 
 ## Data sources
 
@@ -74,22 +68,21 @@ All data from [DataSF](https://data.sfgov.org) (Socrata API):
   `mviw='Pedestrian'`, which is a bigger, more complete set (confirmed:
   it caught ~30% more real pedestrian crashes in the Mission than the
   field we started with). Found this the hard way — see the build journal.
-- SFMTA Projects - Polygons only includes projects with a page on
-  SFMTA.com or a Capital Improvement Plan entry — minor fixes without a
-  dedicated project page won't show up. Project boundaries also carry a
-  250ft buffer (to capture affected supervisor districts/neighborhoods),
-  so a project "near" a location isn't necessarily *at* it. The data is
-  updated manually by project managers on an as-needed basis, not on a
-  fixed schedule.
+- SFMTA Projects - Polygons is fetchable (registered in `tools/datasf.py`)
+  but **not yet wired into a tool** a volunteer or the chat assistant can
+  actually query — so "has the city already fixed this?" is currently an
+  open question the project doesn't answer. If/when it is: project
+  boundaries carry a 250ft buffer (to capture affected supervisor
+  districts/neighborhoods), so "near" a location won't mean "at" it, and
+  the data is updated manually by project managers, not on a fixed
+  schedule.
 
 ## Repo layout
 
 - `notebooks/` — exploratory pandas analysis of the raw data
-- `tools/` — the tool-use functions (`get_crashes`, `top_intersections`,
-  `is_on_high_injury_network`, `crash_factors`, `prior_safety_projects`,
-  `suggest_countermeasures`, …), the curated contributing-factor →
-  countermeasure reference table, and the LLM-provider glue (`llm_gemini.py`
-  for now — see below)
+- `tools/` — the tool-use functions the chat model can call
+  (`get_crashes`, `top_intersections`, `is_on_high_injury_network`) and the
+  LLM-provider glue (`llm_gemini.py` for now — see below)
 - `cli.py` — the terminal loop (step 4 of the build plan)
 - `evals/` — the eval set (`cases.py`), ground truth computed independently
   of the tools (`ground_truth.py`), the runner (`run_evals.py`), and dated
@@ -97,11 +90,16 @@ All data from [DataSF](https://data.sfgov.org) (Socrata API):
 - `docs/` — the running build log (published to the site below)
 - `site/` — Next.js site documenting the project, deployed on Vercel.
   Includes a chat UI (`/chat`), data/tools/countermeasures reference pages,
-  and a neighborhood bulletin board (`/board`) backed by Neon Postgres +
-  Vercel Blob — neighbors post a dangerous intersection with evidence,
-  others add their own experiences, and a volunteer can draft a letter
-  that reconciles official DataSF stats with self-reported community
-  experiences without ever blending the two.
+  a neighborhood bulletin board (`/board`) backed by Neon Postgres + Vercel
+  Blob, and a feedback page (`/feedback`, emailed via Resend). The board is
+  scoped by intersection (not by individual post) — neighbors post a
+  report or a quicker "experience" under a specific intersection, either
+  can be posted anonymously, and a volunteer can draft a letter that
+  reconciles official DataSF stats with everything self-reported at that
+  intersection without ever blending the two kinds of evidence. **Known
+  gap:** the chat assistant itself can't yet query this board data — the
+  reconciliation only happens in that one-off letter drafter, not in
+  conversation.
 
 **Note on the model:** the tool-use loop currently calls Google's Gemini API
 (free tier) rather than Claude. The design principles above — code does the
@@ -112,4 +110,9 @@ the one file that would need to change to swap to the Claude API is
 
 ## Status
 
-Early scaffolding. See [`docs/entries/`](docs/entries) for the dated build log.
+Live at [sf-safe-streets.vercel.app](https://sf-safe-streets.vercel.app): the chat tool (3
+tools), the intersection-scoped bulletin board, and a feedback page are all shipped. Still
+open: the chat assistant can't query bulletin board data yet, eval coverage hasn't caught up
+to the bicycle/vehicle-mode expansion, and the "why is this dangerous / what could help at
+this specific spot" layer is reference material, not a computed-per-location answer. See
+[`docs/entries/`](docs/entries) for the dated build log, including what didn't work.

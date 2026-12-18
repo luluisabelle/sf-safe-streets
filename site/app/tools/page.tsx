@@ -40,6 +40,66 @@ export default function ToolsPage() {
         ))}
       </div>
 
+      <p className="mt-6 text-sm opacity-60">
+        <strong>Known gap:</strong> none of these tools can see the{" "}
+        <a href="/board" className="underline underline-offset-2">
+          bulletin board
+        </a>{" "}
+        yet -- the chat assistant can tell you what DataSF recorded, but not what neighbors have
+        self-reported. That reconciliation only happens today in the board&apos;s own letter
+        drafter (see below), not in conversation.
+      </p>
+
+      <h2 className="mt-10 text-lg font-semibold">Bulletin board API</h2>
+      <p className="mt-2 opacity-70">
+        Not chat tools -- these are the plain REST routes the{" "}
+        <a href="/board" className="underline underline-offset-2">
+          bulletin board
+        </a>{" "}
+        itself uses. Listed here by hand rather than rendered from a schema, since REST routes
+        don&apos;t carry one the way the chat tools above do.
+      </p>
+      <div className="mt-4 space-y-3 font-mono text-xs">
+        <div className="rounded-md border border-black/10 p-3 dark:border-white/20">
+          <div className="font-medium">POST /api/reports</div>
+          <p className="mt-1 font-sans opacity-70">
+            Create a report. Finds-or-creates the intersection by normalized location text, then
+            attaches the report to it.
+          </p>
+        </div>
+        <div className="rounded-md border border-black/10 p-3 dark:border-white/20">
+          <div className="font-medium">GET / POST /api/intersections/[id]</div>
+          <p className="mt-1 font-sans opacity-70">
+            Fetch one intersection&apos;s details, or (sub-route){" "}
+            <code>/api/intersections/[id]/experiences</code> to add a quick experience under it.
+          </p>
+        </div>
+        <div className="rounded-md border border-black/10 p-3 dark:border-white/20">
+          <div className="font-medium">POST /api/intersections/[id]/letter</div>
+          <p className="mt-1 font-sans opacity-70">
+            Drafts a letter reconciling official DataSF stats for that intersection with every
+            report and experience posted there -- the one place that reconciliation exists today.
+          </p>
+        </div>
+        <div className="rounded-md border border-black/10 p-3 dark:border-white/20">
+          <div className="font-medium">GET /api/intersections?q=...</div>
+          <p className="mt-1 font-sans opacity-70">
+            Powers the intersection autocomplete on the report form, sourced from DataSF&apos;s own
+            crash records (not a third-party geocoder).
+          </p>
+        </div>
+        <div className="rounded-md border border-black/10 p-3 dark:border-white/20">
+          <div className="font-medium">POST /api/feedback</div>
+          <p className="mt-1 font-sans opacity-70">
+            Sends whatever&apos;s submitted on the{" "}
+            <a href="/feedback" className="underline underline-offset-2">
+              feedback page
+            </a>{" "}
+            as an email -- nothing is stored.
+          </p>
+        </div>
+      </div>
+
       <p className="mt-10 text-sm opacity-60">
         See the{" "}
         <a href="/data" className="underline underline-offset-2">
