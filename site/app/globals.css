@@ -3,28 +3,131 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #111111;
+  --line: #d4d4d4;
+  --wash: #f3f3f3;
   /* International Orange -- the Golden Gate Bridge's actual paint color */
-  --accent: #c0362c;
+  --bridge: #c0362c;
+  /* Same hue for text and small marks; lightened in dark mode for contrast */
+  --accent: var(--bridge);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-line: var(--line);
+  --color-wash: var(--wash);
+  --color-bridge: var(--bridge);
   --color-accent: var(--accent);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-schibsted), Helvetica, Arial, sans-serif;
   --font-mono: var(--font-geist-mono);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #0d0d0d;
+    --foreground: #f0f0f0;
+    --line: #363636;
+    --wash: #1b1b1b;
+    --accent: #f0695d;
+    color-scheme: dark;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+
+  input[type="checkbox"] {
+    accent-color: var(--bridge);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* The shared vocabulary: flush-left type, square corners, ruled lines
+   instead of boxes. Utilities still override anything here. */
+@layer components {
+  .page {
+    @apply mx-auto w-full max-w-5xl px-6 pt-12 pb-24 md:pt-16;
+  }
+
+  .display {
+    font-size: clamp(2.75rem, 8vw, 5.25rem);
+    font-weight: 600;
+    line-height: 0.96;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+  }
+
+  .title {
+    font-size: clamp(2.25rem, 5.5vw, 3.75rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .heading {
+    @apply text-2xl font-semibold;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  /* Heading in a narrow left column, content in a wide right one */
+  .section {
+    @apply mt-16 grid gap-x-12 gap-y-6 border-t-2 border-foreground pt-5 md:grid-cols-[14rem_minmax(0,1fr)];
+  }
+
+  .rows > * {
+    @apply border-t border-line py-5;
+  }
+  .rows > :first-child {
+    @apply border-t-0 pt-0;
+  }
+
+  .btn {
+    @apply inline-block cursor-pointer border border-foreground bg-foreground px-5 py-2.5 text-sm font-medium text-background transition-colors;
+  }
+  .btn:hover:not(:disabled) {
+    @apply border-bridge bg-bridge text-white;
+  }
+  .btn:disabled {
+    @apply cursor-not-allowed opacity-40;
+  }
+  .btn-quiet {
+    @apply bg-transparent text-foreground;
+  }
+
+  .field {
+    @apply border-0 border-b border-foreground bg-wash px-3 py-2.5 text-base;
+    border-radius: 0;
+  }
+  .field::placeholder {
+    color: color-mix(in srgb, var(--foreground) 62%, transparent);
+  }
+  select.field {
+    appearance: none;
+    padding-right: 2.25rem;
+    background-image:
+      linear-gradient(45deg, transparent 50%, currentColor 50%),
+      linear-gradient(-45deg, transparent 50%, currentColor 50%);
+    background-position:
+      right 1.1rem center,
+      right 0.8rem center;
+    background-size: 0.32rem 0.32rem;
+    background-repeat: no-repeat;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }

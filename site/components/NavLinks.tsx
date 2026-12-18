@@ -26,8 +26,8 @@ export function NavLinks() {
             href={href}
             className={
               active
-                ? "border-b-2 border-accent font-medium text-accent"
-                : "border-b-2 border-transparent opacity-70 hover:opacity-100"
+                ? "border-b-2 border-accent py-0.5"
+                : "border-b-2 border-transparent py-0.5 hover:text-accent"
             }
           >
             {label}

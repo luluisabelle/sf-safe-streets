@@ -1,23 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-
-// Esri's World Imagery service is public and keyless -- no account/API key
-// setup needed, which is why it's the "satellite for now" option. The
-// `export` endpoint takes a plain lat/lon bounding box (no slippy-map tile
-// math required) and returns a correctly-centered crop.
-function satelliteUrl(lat: number, lon: number, size = 220) {
-  const delta = 0.0012; // roughly a block and a half across
-  const bbox = [lon - delta, lat - delta, lon + delta, lat + delta].join(",");
-  const params = new URLSearchParams({
-    bbox,
-    bboxSR: "4326",
-    size: `${size},${size}`,
-    format: "png",
-    f: "image",
-  });
-  return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?${params}`;
-}
+import { satelliteUrl } from "@/lib/satellite";
 
 // Matches the rendered popup box (220px image + padding + border) so the
 // viewport-clamping math below has a size to clamp against.
@@ -71,7 +55,7 @@ export function LocationHover({
       {hovered && (
         <span
           style={style}
-          className="z-10 rounded-md border border-black/10 bg-background p-1 shadow-lg dark:border-white/20"
+          className="z-10 border border-foreground bg-background p-[7px]"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -79,7 +63,7 @@ export function LocationHover({
             alt={`Satellite view of ${name}`}
             width={220}
             height={220}
-            className="block rounded"
+            className="block"
           />
           <span className="mt-1 block text-center text-xs opacity-60">{name}</span>
         </span>

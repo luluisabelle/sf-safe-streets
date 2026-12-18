@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { sql } from "@/lib/db";
+import { displayStreetName } from "@/lib/streetName";
 
 export const metadata = { title: "Neighborhood bulletin board · SaFer Streets" };
 // Always reflects live DB state (new reports, new experiences) -- must not
@@ -37,37 +38,41 @@ async function getIntersections(query: string): Promise<IntersectionRow[]> {
   `) as unknown as IntersectionRow[];
 }
 
-export default async function BoardPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default async function BoardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
   const { q } = await searchParams;
   const query = q ?? "";
   const intersections = await getIntersections(query);
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-12">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Neighborhood bulletin board</h1>
-        <Link href="/board/new" className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background">
+    <div className="page">
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <h1 className="title max-w-xl">Neighborhood bulletin board</h1>
+        <Link href="/board/new" className="btn">
           Report a dangerous intersection
         </Link>
       </div>
-      <p className="mt-2 opacity-70">
+      <p className="mt-6 max-w-2xl text-lg leading-relaxed opacity-80">
         This is where neighbors&apos; experiences live instead of getting lost in a long Facebook
         thread. Each board below is scoped to one intersection, so everything reported about it
-        stays together. Everything here is self-reported — clearly separate from the official
-        DataSF crash data used elsewhere on this site, never conflated with it.
+        stays together. Everything here is self-reported — clearly separate from the official DataSF
+        crash data used elsewhere on this site, never conflated with it.
       </p>
 
-      <form className="mt-6">
+      <form className="mt-10">
         <input
           type="search"
           name="q"
           defaultValue={query}
           placeholder="Search by intersection or neighborhood, e.g. Frederick & Stanyan"
-          className="w-full rounded-md border border-black/10 bg-transparent px-3 py-2 text-sm dark:border-white/20"
+          className="field w-full"
         />
       </form>
 
-      <div className="mt-6 space-y-4">
+      <div className="rows mt-12 border-t-2 border-foreground pt-5">
         {intersections.length === 0 && query && (
           <p className="opacity-60">
             No boards match &quot;{query}&quot;.{" "}
@@ -83,13 +88,13 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
           <Link
             key={i.id}
             href={`/board/${i.id}`}
-            className="block rounded-md border border-black/10 p-4 hover:border-black/30 dark:border-white/20 dark:hover:border-white/40"
+            className="group grid items-baseline gap-x-10 gap-y-2 md:grid-cols-[minmax(0,1fr)_11rem_11rem]"
           >
-            <div className="font-medium">
-              {i.location_text}
-              {i.neighborhood ? ` · ${i.neighborhood}` : ""}
+            <div className="text-2xl leading-tight font-semibold tracking-tight group-hover:text-accent md:text-3xl">
+              {displayStreetName(i.location_text)}
             </div>
-            <div className="mt-2 flex gap-4 text-xs opacity-60">
+            <div className="text-sm">{i.neighborhood}</div>
+            <div className="flex flex-wrap gap-x-4 text-sm opacity-70 md:flex-col">
               <span>
                 {i.report_count} report{i.report_count === 1 ? "" : "s"}
               </span>
@@ -98,7 +103,11 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
                   {i.experience_count} neighbor experience{i.experience_count === 1 ? "" : "s"}
                 </span>
               )}
-              {i.near_miss_count > 0 && <span>{i.near_miss_count} near-miss reports</span>}
+              {i.near_miss_count > 0 && (
+                <span>
+                  {i.near_miss_count} near-miss report{i.near_miss_count === 1 ? "" : "s"}
+                </span>
+              )}
               {i.media_count > 0 && (
                 <span>
                   {i.media_count} photo/video{i.media_count === 1 ? "" : "s"}

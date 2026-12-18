@@ -31,23 +31,23 @@ export default function FeedbackPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-12">
-      <h1 className="text-2xl font-semibold">Send feedback</h1>
-      <p className="mt-2 text-sm opacity-70">
+    <div className="page">
+      <h1 className="title">Send feedback</h1>
+      <p className="mt-6 max-w-2xl text-lg leading-relaxed opacity-80">
         Bug, confusing data, a feature idea, or just a thought on the project -- this goes
         straight to my inbox, nowhere else. Name and email are optional; leave them blank to send
         anonymously. If you do share an email, I can reply directly.
       </p>
 
       {sent ? (
-        <p className="mt-8 rounded-md border border-black/10 p-4 text-sm dark:border-white/20">
+        <p className="mt-10 max-w-2xl bg-wash p-6">
           Thanks -- that&apos;s on its way.{" "}
           <button type="button" onClick={() => setSent(false)} className="underline">
             Send another
           </button>
         </p>
       ) : (
-        <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">
+        <form onSubmit={handleSubmit} className="mt-10 flex max-w-2xl flex-col gap-6">
           <textarea
             required
             rows={6}
@@ -55,23 +55,23 @@ export default function FeedbackPage() {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="What's on your mind?"
-            className="rounded-md border border-black/10 bg-transparent px-3 py-2 text-sm dark:border-white/20"
+            className="field"
           />
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex flex-col gap-2 text-sm font-medium">
             Your name (optional)
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="rounded-md border border-black/10 bg-transparent px-3 py-2 dark:border-white/20"
+              className="field"
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex flex-col gap-2 text-sm font-medium">
             Your email (optional, only if you want a reply)
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="rounded-md border border-black/10 bg-transparent px-3 py-2 dark:border-white/20"
+              className="field"
             />
           </label>
 
@@ -80,7 +80,7 @@ export default function FeedbackPage() {
           <button
             type="submit"
             disabled={submitting || !message.trim()}
-            className="mt-2 self-start rounded-md bg-foreground px-4 py-2 font-medium text-background disabled:opacity-50"
+            className="mt-2 self-start btn"
           >
             {submitting ? "Sending…" : "Send feedback"}
           </button>

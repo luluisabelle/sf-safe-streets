@@ -63,7 +63,7 @@ function linkifyLocations(text: string, coords: Record<string, LocationCoords>):
 function AssistantMessage({ text, toolLog }: { text: string; toolLog: ToolLogEntry[] | undefined }) {
   const coords = coordsFromToolLog(toolLog);
   return (
-    <div className="prose prose-sm prose-neutral dark:prose-invert max-w-none">
+    <div className="prose prose-neutral dark:prose-invert max-w-none">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
@@ -171,9 +171,9 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col px-6 py-12">
-      <h1 className="text-2xl font-semibold">Ask about San Francisco street crashes</h1>
-      <p className="mt-2 opacity-70">
+    <div className="page flex flex-col">
+      <h1 className="title">Ask about San Francisco street crashes</h1>
+      <p className="mt-6 max-w-2xl text-lg leading-relaxed opacity-80">
         Covers any SF neighborhood, 2021 onward, for pedestrian, bicycle, or vehicle-vs-vehicle
         crashes. Every number in an answer comes from a real tool call against DataSF — shown
         below each reply, and hover an intersection name mentioned in a reply for a satellite
@@ -193,12 +193,12 @@ export default function ChatPage() {
       </p>
 
       {messages.length === 0 && (
-        <div className="mt-8 flex flex-wrap gap-2">
+        <div className="rows mt-12 max-w-3xl border-y-2 border-foreground">
           {SUGGESTIONS.map((s) => (
             <button
               key={s}
               onClick={() => send(s)}
-              className="rounded-full border border-black/10 px-3 py-1.5 text-sm opacity-80 hover:opacity-100 dark:border-white/20"
+              className="block w-full cursor-pointer !py-4 text-left text-lg leading-snug font-medium hover:text-accent"
             >
               {s}
             </button>
@@ -206,10 +206,10 @@ export default function ChatPage() {
         </div>
       )}
 
-      <div className="mt-8 flex flex-col gap-6">
+      <div className="mt-8 flex max-w-3xl flex-col gap-8">
         {messages.map((m, i) => (
-          <div key={i} className={m.role === "user" ? "font-medium" : ""}>
-            <div className="text-sm opacity-60">{m.role === "user" ? "You" : "Assistant"}</div>
+          <div key={i} className={m.role === "user" ? "border-t-2 border-foreground pt-4 text-xl font-medium" : ""}>
+            <div className="text-sm font-normal opacity-70">{m.role === "user" ? "You" : "Assistant"}</div>
             {m.role === "assistant" ? (
               <div className="mt-1">
                 <AssistantMessage text={m.text} toolLog={m.toolLog} />
@@ -223,7 +223,7 @@ export default function ChatPage() {
                 <summary className="cursor-pointer">
                   {m.toolLog.length} tool call{m.toolLog.length > 1 ? "s" : ""}
                 </summary>
-                <div className="mt-2 space-y-2 overflow-x-auto rounded-md bg-black/5 p-3 font-mono text-xs dark:bg-white/5">
+                <div className="mt-2 space-y-2 overflow-x-auto bg-wash p-4 font-mono text-xs">
                   {m.toolLog.map((t, j) => (
                     <div key={j}>
                       <div className="opacity-80">
@@ -242,7 +242,7 @@ export default function ChatPage() {
       </div>
 
       <form
-        className="mt-8 flex gap-2"
+        className="mt-8 flex max-w-3xl"
         onSubmit={(e) => {
           e.preventDefault();
           send(input);
@@ -252,12 +252,12 @@ export default function ChatPage() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask a question…"
-          className="flex-1 rounded-md border border-black/10 bg-transparent px-3 py-2 dark:border-white/20"
+          className="flex-1 field"
         />
         <button
           type="submit"
           disabled={loading}
-          className="rounded-md bg-foreground px-4 py-2 font-medium text-background disabled:opacity-50"
+          className="btn"
         >
           Ask
         </button>

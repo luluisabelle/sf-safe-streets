@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { LocationHover } from "@/components/LocationHover";
 import { sql } from "@/lib/db";
+import { satelliteUrl } from "@/lib/satellite";
+import { displayStreetName } from "@/lib/streetName";
 import { IntersectionFeed, LetterDrafter, type FeedEntry } from "./ReportDetailClient";
 
 // Always reflects live DB state -- must not be statically prerendered at
@@ -55,7 +56,8 @@ function iso(value: string | Date | null): string | null {
 
 async function getIntersectionDetail(id: string) {
   const db = sql();
-  const [intersection] = (await db`SELECT * FROM intersections WHERE id = ${id}`) as unknown as IntersectionRow[];
+  const [intersection] =
+    (await db`SELECT * FROM intersections WHERE id = ${id}`) as unknown as IntersectionRow[];
   if (!intersection) return null;
 
   const reports = (await db`
@@ -76,11 +78,17 @@ async function getIntersectionDetail(id: string) {
   return { intersection, reports, media, experiences };
 }
 
-export default async function IntersectionDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function IntersectionDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
   const data = await getIntersectionDetail(id);
   if (!data) notFound();
   const { intersection, reports, media, experiences } = data;
+
+  const streets = displayStreetName(intersection.location_text).split(/\s+&\s+/);
 
   // Reports and experiences are merged into one feed here -- a dedicated
   // "report" vs "experience" split on the page was confusing when the
@@ -115,26 +123,48 @@ export default async function IntersectionDetailPage({ params }: { params: Promi
   ].sort((a, b) => b.created_at.localeCompare(a.created_at));
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-12">
-      <h1 className="text-2xl font-semibold">
-        {intersection.lat != null && intersection.lon != null ? (
-          <LocationHover name={intersection.location_text} lat={intersection.lat} lon={intersection.lon}>
-            {intersection.location_text}
-          </LocationHover>
-        ) : (
-          intersection.location_text
+    <div className="page">
+      <header className="grid items-end gap-x-12 gap-y-8 md:grid-cols-[minmax(0,1fr)_17rem]">
+        <div>
+          {intersection.neighborhood && <p className="mb-5 text-lg">{intersection.neighborhood}</p>}
+          <h1 className="display">
+            {streets.map((street, i) => (
+              <span key={i} className="block">
+                {i > 0 && <span className="text-accent">&amp; </span>}
+                {street}
+              </span>
+            ))}
+          </h1>
+        </div>
+        {intersection.lat != null && intersection.lon != null && (
+          <figure>
+            <div className="relative bg-wash">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={satelliteUrl(intersection.lat, intersection.lon, 640)}
+                alt={`Satellite view of ${streets.join(" and ")}`}
+                width={640}
+                height={640}
+                className="aspect-square w-full object-cover contrast-125 grayscale"
+              />
+              {/* The crop is centered on the intersection, so a centered ring marks it */}
+              <span
+                aria-hidden
+                className="absolute top-1/2 left-1/2 size-14 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-bridge"
+              />
+            </div>
+            <figcaption className="mt-1.5 text-xs opacity-70">
+              Imagery: Esri World Imagery
+            </figcaption>
+          </figure>
         )}
-      </h1>
-      {intersection.neighborhood && <div className="mt-1 text-sm opacity-60">{intersection.neighborhood}</div>}
+      </header>
 
-      <div className="mt-6 flex items-center justify-between">
-        <h2 className="text-lg font-semibold">
+      <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t-2 border-foreground pt-5">
+        <h2 className="heading">
           {entries.length} report{entries.length === 1 ? "" : "s"} at this intersection
         </h2>
-        <Link
-          href={`/board/new?intersection=${intersection.id}`}
-          className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background"
-        >
+        <Link href={`/board/new?intersection=${intersection.id}`} className="btn">
           Add a report here
         </Link>
       </div>

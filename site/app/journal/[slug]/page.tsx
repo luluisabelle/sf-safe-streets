@@ -15,10 +15,10 @@ export default async function JournalEntryPage({
   if (!entry) notFound();
 
   return (
-    <article className="mx-auto max-w-3xl px-6 py-12">
-      <time className="text-sm opacity-60">{entry.date}</time>
-      <h1 className="mt-1 text-2xl font-semibold">{entry.title}</h1>
-      <div className="prose prose-neutral dark:prose-invert mt-8 max-w-none">
+    <article className="page">
+      <time className="text-sm tabular-nums opacity-70">{entry.date}</time>
+      <h1 className="title mt-3 max-w-4xl">{entry.title}</h1>
+      <div className="prose prose-neutral dark:prose-invert mt-12 max-w-2xl">
         <ReactMarkdown remarkPlugins={[remarkGfm]}>
           {entry.content}
         </ReactMarkdown>

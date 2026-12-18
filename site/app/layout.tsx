@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Schibsted_Grotesk } from "next/font/google";
 import { GoldenGateMark } from "@/components/GoldenGateMark";
 import { NavLinks } from "@/components/NavLinks";
 import { Wordmark } from "@/components/Wordmark";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const schibsted = Schibsted_Grotesk({
+  variable: "--font-schibsted",
   subsets: ["latin"],
 });
 
@@ -25,19 +25,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${schibsted.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <header className="border-b border-black/10 dark:border-white/10">
-          <nav className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-5 gap-y-2 px-6 py-4 text-sm">
-            <a href="/" className="flex items-center gap-2 font-semibold">
+        <header className="border-b border-line">
+          <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-6 py-4 text-sm">
+            <a href="/" className="flex w-full items-center gap-2.5 text-base font-semibold tracking-tight md:mr-auto md:w-auto">
               <GoldenGateMark className="h-5 w-auto text-accent" />
               <Wordmark />
             </a>
             <NavLinks />
             <a
               href="https://github.com/luluisabelle/sf-safe-streets"
-              className="ml-auto opacity-70 hover:opacity-100"
+              className="border-b-2 border-transparent py-0.5 hover:text-accent"
             >
               GitHub
             </a>
