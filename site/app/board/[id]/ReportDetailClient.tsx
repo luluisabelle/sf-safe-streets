@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
@@ -467,6 +467,37 @@ function ExperienceForm({
   );
 }
 
+function CopyButton({ text }: { text: string }) {
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
+
+  useEffect(() => {
+    if (status !== "copied") return;
+    const timer = setTimeout(() => setStatus("idle"), 2500);
+    return () => clearTimeout(timer);
+  }, [status]);
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus("copied");
+    } catch {
+      setStatus("failed");
+    }
+  }
+
+  return (
+    <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <button type="button" onClick={handleCopy} className="btn btn-quiet">
+        Copy to clipboard
+      </button>
+      <span role="status" className="text-sm font-medium">
+        {status === "copied" && "Copied"}
+        {status === "failed" && "Couldn’t copy. Select the letter text and copy it instead."}
+      </span>
+    </div>
+  );
+}
+
 export function LetterDrafter({ intersectionId }: { intersectionId: number }) {
   const [consent, setConsent] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
@@ -535,12 +566,7 @@ export function LetterDrafter({ intersectionId }: { intersectionId: number }) {
           <div className="prose prose-neutral dark:prose-invert prose-headings:font-semibold prose-headings:tracking-tight prose-h1:text-3xl prose-h2:text-xl max-w-2xl">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>{draft}</ReactMarkdown>
           </div>
-          <button
-            onClick={() => navigator.clipboard.writeText(draft)}
-            className="btn btn-quiet mt-6"
-          >
-            Copy to clipboard
-          </button>
+          <CopyButton text={draft} />
         </div>
       )}
     </div>
