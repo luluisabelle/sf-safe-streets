@@ -63,7 +63,7 @@ function linkifyLocations(text: string, coords: Record<string, LocationCoords>):
 function AssistantMessage({ text, toolLog }: { text: string; toolLog: ToolLogEntry[] | undefined }) {
   const coords = coordsFromToolLog(toolLog);
   return (
-    <div className="prose prose-neutral dark:prose-invert max-w-none">
+    <div className="prose prose-sm prose-neutral dark:prose-invert max-w-none text-[0.9375rem] leading-normal prose-p:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-0.5 prose-table:my-3">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
@@ -170,10 +170,15 @@ export default function ChatPage() {
     }
   }
 
+  const chatting = messages.length > 0;
+
   return (
-    <div className="page flex flex-col">
-      <h1 className="title">Ask about San&nbsp;Francisco street crashes</h1>
-      <p className="mt-6 max-w-2xl text-lg leading-relaxed opacity-80">
+    <div className={`page flex flex-col ${chatting ? "!pt-8 !pb-12" : ""}`}>
+      {/* Once a conversation starts, the intro shrinks to leave room for it */}
+      <h1 className={chatting ? "heading" : "title"}>Ask about San&nbsp;Francisco street crashes</h1>
+      <p
+        className={`max-w-3xl opacity-80 ${chatting ? "mt-2 text-xs leading-normal" : "mt-5 leading-relaxed"}`}
+      >
         Covers any SF neighborhood, 2021 onward, for pedestrian, bicycle, or vehicle-vs-vehicle
         crashes. Every number in an answer comes from a real tool call against DataSF — shown
         below each reply, and hover an intersection name mentioned in a reply for a satellite
@@ -192,20 +197,20 @@ export default function ChatPage() {
         pages for how this works. Running on Gemini for now, not Claude (see the journal for why).
       </p>
 
-      <div className="mt-8 flex max-w-3xl flex-col gap-8">
+      <div className="mt-6 flex max-w-3xl flex-col gap-4">
         {messages.map((m, i) => (
-          <div key={i} className={m.role === "user" ? "border-t-2 border-foreground pt-4 text-xl font-medium" : ""}>
-            <div className="text-sm font-normal opacity-70">{m.role === "user" ? "You" : "Assistant"}</div>
+          <div key={i} className={m.role === "user" ? "border-t border-foreground pt-3 font-semibold" : ""}>
+            <div className="text-xs font-normal opacity-70">{m.role === "user" ? "You" : "Assistant"}</div>
             {m.role === "assistant" ? (
-              <div className="mt-1">
+              <div className="-mt-1">
                 <AssistantMessage text={m.text} toolLog={m.toolLog} />
                 {loading && i === messages.length - 1 && <span className="animate-pulse">▍</span>}
               </div>
             ) : (
-              <div className="mt-1 whitespace-pre-wrap">{m.text}</div>
+              <div className="leading-snug whitespace-pre-wrap">{m.text}</div>
             )}
             {m.toolLog && m.toolLog.length > 0 && (
-              <details className="mt-4 text-sm" open={loading && i === messages.length - 1}>
+              <details className="mt-2 text-xs" open={loading && i === messages.length - 1}>
                 <summary className="cursor-pointer text-foreground/70 hover:text-accent">
                   {m.toolLog.length} tool call{m.toolLog.length > 1 ? "s" : ""}
                 </summary>
@@ -228,7 +233,7 @@ export default function ChatPage() {
       </div>
 
       <form
-        className="mt-8 flex max-w-3xl"
+        className="mt-6 flex max-w-3xl"
         onSubmit={(e) => {
           e.preventDefault();
           send(input);
@@ -239,24 +244,24 @@ export default function ChatPage() {
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask a question…"
           aria-label="Ask a question"
-          className="min-w-0 flex-1 field !py-4 !text-lg focus-visible:z-10"
+          className="min-w-0 flex-1 field !py-3 focus-visible:z-10"
         />
         <button
           type="submit"
           disabled={loading}
-          className="btn !px-8 !text-base"
+          className="btn !px-8"
         >
           Ask
         </button>
       </form>
 
-      {messages.length === 0 && (
-        <div className="rows mt-10 max-w-3xl border-b border-line">
+      {!chatting && (
+        <div className="rows mt-8 max-w-3xl border-b border-line">
           {SUGGESTIONS.map((s) => (
             <button
               key={s}
               onClick={() => send(s)}
-              className="block w-full cursor-pointer !py-4 text-left text-lg leading-snug font-medium hover:text-accent"
+              className="block w-full cursor-pointer !py-3.5 text-left leading-snug font-medium hover:text-accent"
             >
               {s}
             </button>
