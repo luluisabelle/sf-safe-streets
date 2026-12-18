@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@google/genai": "^3.11.1",
+    "@neondatabase/serverless": "^1.2.2",
+    "@vercel/blob": "^2.9.0",
     "gray-matter": "^4.0.3",
     "next": "16.5.3",
     "react": "19.3.1",

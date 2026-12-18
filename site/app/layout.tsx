@@ -36,6 +36,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <a href="/chat" className="opacity-70 hover:opacity-100">
               Chat
             </a>
+            <a href="/board" className="opacity-70 hover:opacity-100">
+              Board
+            </a>
             <a href="/data" className="opacity-70 hover:opacity-100">
               Data
             </a>
