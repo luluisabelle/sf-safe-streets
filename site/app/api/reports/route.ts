@@ -1,8 +1,14 @@
 import { NextResponse } from "next/server";
 import { findOrCreateIntersection, sql } from "@/lib/db";
 import { INCIDENT_TYPES, TIME_OF_DAY } from "@/lib/incidentTypes";
+import { checkRateLimit, clientIp } from "@/lib/rateLimit";
 
 export async function POST(request: Request) {
+  const { allowed } = await checkRateLimit(clientIp(request), "reports", 5, 60 * 60);
+  if (!allowed) {
+    return NextResponse.json({ error: "Too many reports submitted -- try again in a bit." }, { status: 429 });
+  }
+
   const body = await request.json();
   const {
     intersection_id,

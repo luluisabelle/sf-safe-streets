@@ -1,8 +1,14 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { INCIDENT_TYPES, TIME_OF_DAY } from "@/lib/incidentTypes";
+import { checkRateLimit, clientIp } from "@/lib/rateLimit";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { allowed } = await checkRateLimit(clientIp(request), "experiences", 10, 60 * 60);
+  if (!allowed) {
+    return NextResponse.json({ error: "Too many experiences submitted -- try again in a bit." }, { status: 429 });
+  }
+
   const { id } = await params;
   const body = await request.json();
   const { author_name, body: text, incident_type, incident_date, time_of_day } = body;

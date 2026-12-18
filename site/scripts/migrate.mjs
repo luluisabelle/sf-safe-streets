@@ -74,6 +74,20 @@ async function main() {
   await sql`CREATE INDEX experiences_intersection_id_idx ON experiences (intersection_id)`;
   await sql`CREATE INDEX report_media_report_id_idx ON report_media (report_id)`;
 
+  // Backs a simple per-IP rate limit on public write endpoints (see
+  // lib/rateLimit.ts). Not dropped on rerun like the tables above -- it's
+  // a log, not demo content, and wiping it on every reseed would defeat
+  // the point.
+  await sql`
+    CREATE TABLE IF NOT EXISTS rate_limit_log (
+      id SERIAL PRIMARY KEY,
+      ip TEXT NOT NULL,
+      route TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `;
+  await sql`CREATE INDEX IF NOT EXISTS rate_limit_log_lookup_idx ON rate_limit_log (ip, route, created_at)`;
+
   console.log("migration complete");
 }
 
