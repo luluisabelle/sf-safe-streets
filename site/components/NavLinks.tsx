@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/tools", label: "Tools" },
   { href: "/countermeasures", label: "Fixes" },
   { href: "/journal", label: "Build journal" },
+  { href: "/feedback", label: "Feedback" },
 ];
 
 export function NavLinks() {
