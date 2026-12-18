@@ -244,8 +244,27 @@ export async function searchIntersections(query: string): Promise<IntersectionSu
   const trimmed = query.trim();
   if (trimmed.length < 3) return [];
 
-  const escaped = escapeSoqlString(trimmed.toUpperCase());
-  const where = `upper(primary_rd) like '%${escaped}%' OR upper(secondary_rd) like '%${escaped}%'`;
+  // "16th st" (one street so far) needs a different query shape than
+  // "frederick & st" (two streets, second one still partial) -- a single
+  // substring match against either field can't satisfy both terms at once,
+  // since primary_rd/secondary_rd each hold exactly one street name, never
+  // both. Split on common separators and, if there are two non-trivial
+  // parts, require one field to match each (in either order).
+  const parts = trimmed
+    .split(/\s*(?:&|\/|,| and )\s*/i)
+    .map((p) => p.trim())
+    .filter((p) => p.length >= 2);
+
+  let where: string;
+  if (parts.length >= 2) {
+    const [a, b] = parts.map((p) => escapeSoqlString(p.toUpperCase()));
+    where =
+      `(upper(primary_rd) like '%${a}%' AND upper(secondary_rd) like '%${b}%') OR ` +
+      `(upper(primary_rd) like '%${b}%' AND upper(secondary_rd) like '%${a}%')`;
+  } else {
+    const escaped = escapeSoqlString(trimmed.toUpperCase());
+    where = `upper(primary_rd) like '%${escaped}%' OR upper(secondary_rd) like '%${escaped}%'`;
+  }
   const rows = (await fetchDataset("crashes_injury", {
     where,
     select: "primary_rd,secondary_rd,tb_latitude,tb_longitude,analysis_neighborhood",

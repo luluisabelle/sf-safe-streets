@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 interface Experience {
   id: number;
@@ -169,7 +171,9 @@ export function LetterDrafter({ reportId }: { reportId: number }) {
 
       {draft && (
         <div className="mt-4">
-          <div className="whitespace-pre-wrap rounded-md bg-black/5 p-4 text-sm dark:bg-white/5">{draft}</div>
+          <div className="prose prose-sm prose-neutral dark:prose-invert max-w-none rounded-md bg-black/5 p-4 dark:bg-white/5">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{draft}</ReactMarkdown>
+          </div>
           <button
             onClick={() => navigator.clipboard.writeText(draft)}
             className="mt-2 rounded-md border border-black/10 px-3 py-1.5 text-sm font-medium dark:border-white/20"

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { GoldenGateMark } from "@/components/GoldenGateMark";
+import { NavLinks } from "@/components/NavLinks";
 import { Wordmark } from "@/components/Wordmark";
 import "./globals.css";
 
@@ -33,24 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <GoldenGateMark className="h-5 w-auto text-accent" />
               <Wordmark />
             </a>
-            <a href="/chat" className="opacity-70 hover:opacity-100">
-              Chat
-            </a>
-            <a href="/board" className="opacity-70 hover:opacity-100">
-              Board
-            </a>
-            <a href="/data" className="opacity-70 hover:opacity-100">
-              Data
-            </a>
-            <a href="/tools" className="opacity-70 hover:opacity-100">
-              Tools
-            </a>
-            <a href="/countermeasures" className="opacity-70 hover:opacity-100">
-              Fixes
-            </a>
-            <a href="/journal" className="opacity-70 hover:opacity-100">
-              Build journal
-            </a>
+            <NavLinks />
             <a
               href="https://github.com/luluisabelle/sf-safe-streets"
               className="ml-auto opacity-70 hover:opacity-100"
